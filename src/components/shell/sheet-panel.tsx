@@ -29,6 +29,14 @@ const OPEN_FRACTION: Record<Exclude<SheetHeight, "closed">, number> = {
 
 export const ORDER: SheetHeight[] = ["closed", "peek", "half", "full"];
 
+/** The detent as a CSS length, so anything floating above the sheet can sit on
+ *  its top edge without measuring it. */
+export function detentCss(height: SheetHeight): string {
+  return height === "closed"
+    ? `${CLOSED_PX}px`
+    : `${OPEN_FRACTION[height] * 100}dvh`;
+}
+
 /** How tall a detent is right now. Shared with the map, which has to know how
  *  much of itself the sheet is covering before it frames anything. */
 export function detentPx(height: SheetHeight, viewportHeight: number): number {
@@ -128,11 +136,8 @@ export function SheetPanel({
       )}
       style={
         {
-          "--sheet-h": dragging
-            ? `${liveHeight}px`
-            : closed
-              ? `${CLOSED_PX}px`
-              : `${OPEN_FRACTION[height as Exclude<SheetHeight, "closed">] * 100}dvh`,
+          // While dragging, the live pixel height wins over the shell's detent.
+          "--sheet-h": dragging ? `${liveHeight}px` : detentCss(height),
         } as React.CSSProperties
       }
     >

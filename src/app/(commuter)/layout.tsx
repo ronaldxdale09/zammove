@@ -8,9 +8,10 @@
  */
 import { useState } from "react";
 import { MapSceneProvider, useMapScene } from "@/components/shell/scene";
-import { SheetPanel } from "@/components/shell/sheet-panel";
+import { SheetPanel, detentCss } from "@/components/shell/sheet-panel";
 import { SharedMap } from "@/components/shell/shared-map";
 import { BottomNav, NavRail } from "@/components/shell/nav";
+import { AssistantButton } from "@/components/shell/assistant-button";
 import { VehicleSheet } from "@/components/commuter/vehicle-sheet";
 import { StopSheet } from "@/components/commuter/stop-sheet";
 import type { LiveVehicle } from "@/components/map/vehicle-markers";
@@ -30,7 +31,12 @@ function Shell({ children }: { children: React.ReactNode }) {
   const [stop, setStop] = useState<StopPin | null>(null);
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden">
+    <div
+      className="flex h-dvh w-full overflow-hidden"
+      // Published on the shell so anything floating over the map can sit above
+      // the sheet's top edge rather than underneath it.
+      style={{ "--sheet-h": detentCss(sheetHeight) } as React.CSSProperties}
+    >
       <NavRail />
 
       <SheetPanel height={sheetHeight} onHeightChange={setSheetHeight}>
@@ -39,6 +45,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
       <main className="relative min-w-0 flex-1">
         <SharedMap onSelectVehicle={setVehicle} onSelectStop={setStop} />
+        <AssistantButton />
       </main>
 
       <BottomNav />
