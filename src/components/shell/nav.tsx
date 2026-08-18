@@ -14,6 +14,7 @@
  * transitioning those percentages.
  */
 import Link from "next/link";
+import { useId } from "react";
 import { usePathname } from "next/navigation";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -103,7 +104,8 @@ function Trace({
   const span = vertical ? size.height : size.width;
   const depth = vertical ? size.width : size.height;
   const column = span / ITEMS.length;
-  const d = tracePath({ column, depth, vertical });
+  const d = tracePath({ column, depth, vertical, flip: true });
+  const id = useId().replace(/:/g, "");
   if (!d) return null;
 
   const offset = index * column;
@@ -117,23 +119,48 @@ function Trace({
       fill="none"
       aria-hidden
     >
-      <g
-        style={{
-          transform: vertical ? `translateY(${offset}px)` : `translateX(${offset}px)`,
-          transition: `transform ${TRACE}`,
-        }}
-      >
-        {/* A soft echo underneath gives the line the glow the flame deserves
-            without lighting up the whole bar. */}
-        <path
-          d={d}
-          stroke="var(--primary)"
-          strokeWidth={5}
-          strokeLinecap="round"
-          opacity={0.16}
-          style={{ filter: "blur(3px)" }}
-        />
-        <path d={d} stroke="var(--primary)" strokeWidth={2} strokeLinecap="round" />
+      <defs>
+        <linearGradient
+          id={`${id}-fade`}
+          gradientUnits="userSpaceOnUse"
+          x1={0}
+          y1={0}
+          x2={vertical ? 0 : size.width}
+          y2={vertical ? size.height : 0}
+        >
+          <stop offset="0" stopColor="white" stopOpacity="0" />
+          <stop offset="0.16" stopColor="white" stopOpacity="1" />
+          <stop offset="0.84" stopColor="white" stopOpacity="1" />
+          <stop offset="1" stopColor="white" stopOpacity="0" />
+        </linearGradient>
+        <mask id={`${id}-mask`}>
+          <rect width={size.width} height={size.height} fill={`url(#${id}-fade)`} />
+        </mask>
+      </defs>
+
+      {/* The mask sits on a still group so the line fades into the ends of the
+          bar rather than stopping at them — the stroke reads as part of the
+          surface instead of something laid across it. The moving group is
+          nested inside, so the fade stays put while the cradle travels. */}
+      <g mask={`url(#${id}-mask)`}>
+        <g
+          style={{
+            transform: vertical ? `translateY(${offset}px)` : `translateX(${offset}px)`,
+            transition: `transform ${TRACE}`,
+          }}
+        >
+          {/* A soft echo underneath gives the line the glow the flame deserves
+              without lighting up the whole bar. */}
+          <path
+            d={d}
+            stroke="var(--primary)"
+            strokeWidth={5}
+            strokeLinecap="round"
+            opacity={0.14}
+            style={{ filter: "blur(3px)" }}
+          />
+          <path d={d} stroke="var(--primary)" strokeWidth={2} strokeLinecap="round" />
+        </g>
       </g>
     </svg>
   );
@@ -152,7 +179,9 @@ export function BottomNav() {
       className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] md:hidden"
       aria-label="Main"
     >
-      <div className="border-border bg-card pointer-events-auto flex h-16 items-center gap-1.5 rounded-[2rem] border py-2 pr-3 pl-2 shadow-[0_2px_4px_-2px_rgb(7_42_51/0.12),0_12px_28px_-12px_rgb(7_42_51/0.35)]">
+      {/* No vertical padding on the bar: the stroke needs the full height to
+          clear the labels, and the mark centres itself. */}
+      <div className="border-border bg-card pointer-events-auto flex h-16 items-center gap-1.5 rounded-[2rem] border pr-3 pl-2 shadow-[0_2px_4px_-2px_rgb(7_42_51/0.12),0_12px_28px_-12px_rgb(7_42_51/0.35)]">
         {/* The mark, set apart the way a wordmark sits at the head of a bar. */}
         <Link
           href="/"
@@ -164,7 +193,9 @@ export function BottomNav() {
 
         <div ref={rowRef} className="relative h-full min-w-0 flex-1">
           <Trace index={index} size={size} />
-          <ul className="grid h-full grid-cols-4">
+          {/* Above the stroke, so the line runs through the bar rather than
+              across the icons. */}
+          <ul className="relative z-10 grid h-full grid-cols-4">
             {ITEMS.map((item) => {
               const active = item.match(pathname);
               return (
@@ -213,7 +244,7 @@ export function NavRail() {
           style={{ height: ITEMS.length * 62 }}
         >
           <Trace index={index} size={size} vertical />
-          <ul className="grid h-full w-full grid-rows-4">
+          <ul className="relative z-10 grid h-full w-full grid-rows-4">
             {ITEMS.map((item) => {
               const active = item.match(pathname);
               return (
