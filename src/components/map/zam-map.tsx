@@ -43,7 +43,14 @@ export function ZamMap({
       {...props}
     >
       {controls && (
-        <MapControls position="bottom-right" showZoom showLocate onLocate={onLocate} />
+        <MapControls
+          position="bottom-right"
+          showZoom
+          showLocate
+          onLocate={onLocate}
+          // Bottom-right belongs to the sheet and the nav on a phone.
+          className="top-2 right-2 bottom-auto md:top-auto md:bottom-10"
+        />
       )}
       {children}
     </Map>

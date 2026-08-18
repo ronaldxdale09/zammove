@@ -1,14 +1,23 @@
 "use client";
 
+/**
+ * Navigation.
+ *
+ * The active destination lifts out of the bar into a disc, and the bar itself
+ * is cut away around it. Both the cut-out and the disc are positioned from one
+ * animatable custom property, so switching tabs slides the notch along the bar
+ * rather than snapping it.
+ *
+ * The disc takes the destination's own band from the vinta sail, which is the
+ * same colour system the routes and the dashboard use — so the chrome tells you
+ * where you are by colour as well as by position.
+ */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Compass, Map as MapIcon, Users, CircleUser } from "lucide-react";
-import { ZamMoveLogo } from "@/components/brand/vinta";
-import { BANDS } from "@/components/brand/vinta";
+import { BANDS, ZamMoveLogo } from "@/components/brand/vinta";
 import { cn } from "@/lib/utils";
 
-/** Each destination carries one band of the sail, so the active tab is
- *  identifiable by colour as well as by weight. */
 const ITEMS = [
   { href: "/", label: "Ride", icon: Compass, band: BANDS[1], match: (p: string) => p === "/" },
   { href: "/routes", label: "Routes", icon: MapIcon, band: BANDS[2], match: (p: string) => p.startsWith("/routes") },
@@ -16,111 +25,217 @@ const ITEMS = [
   { href: "/account", label: "Account", icon: CircleUser, band: BANDS[4], match: (p: string) => p.startsWith("/account") },
 ];
 
-/** Phone: a bar at the thumb's reach. */
+/** The notch and the disc must move as one, so they share an easing. Written
+ *  as a style rather than a utility: Tailwind reads `transition-[--notch-x]` as
+ *  a variable reference, not as a property name. */
+const SLIDE = "350ms cubic-bezier(0.34, 1.12, 0.64, 1)";
+
+/** Disc radius, and the slightly wider bite taken out of the bar behind it. */
+const DISC = 22;
+const NOTCH = 28;
+
+/** Rail geometry, in pixels — fixed so the notch can be placed without
+ *  measuring the DOM. Kept beside the classes that produce it.
+ *  `iconCenter` is where the disc sits within a cell: level with the icon
+ *  rather than the cell's middle, so a long label like "Community" is not
+ *  swallowed by the disc bulging in from the edge. */
+const RAIL = { header: 72, item: 66, gap: 2, iconCenter: 18 };
+
+const activeIndex = (pathname: string) => {
+  const index = ITEMS.findIndex((item) => item.match(pathname));
+  return index === -1 ? 0 : index;
+};
+
+/** A half-disc bitten out of one edge, with a hairline of anti-aliasing. */
+function notchMask(at: string) {
+  return `radial-gradient(circle ${NOTCH}px at ${at}, transparent ${NOTCH - 1}px, #000 ${NOTCH}px)`;
+}
+
+/* ---------------------------------------------------------------- phone -- */
+
 export function BottomNav() {
   const pathname = usePathname();
+  const index = activeIndex(pathname);
+  const active = ITEMS[index];
+  const ActiveIcon = active.icon;
+  const mask = notchMask("var(--notch-x) 0px");
 
   return (
     <nav
-      className="bg-ink border-ink-line fixed inset-x-0 bottom-0 z-40 border-t md:hidden"
-      style={{ height: "calc(var(--nav-h) + env(safe-area-inset-bottom, 0px))" }}
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 pb-safe md:hidden"
       aria-label="Main"
     >
-      <ul className="grid h-(--nav-h) grid-cols-4 px-1.5 pt-1.5">
-        {ITEMS.map((item) => {
-          const active = item.match(pathname);
-          return (
-            <li key={item.href} className="min-w-0">
-              <Link
-                href={item.href}
-                aria-label={item.label}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "relative flex h-full flex-col items-center justify-center gap-1 rounded-xl transition-colors",
-                  active ? "bg-ink-soft" : "hover:bg-ink-soft/50",
-                )}
-              >
-                {/* The active band — a single stripe of the sail. */}
-                <span
-                  className={cn(
-                    "absolute top-0 h-[3px] w-7 rounded-full transition-opacity",
-                    active ? "opacity-100" : "opacity-0",
-                  )}
-                  style={{ background: item.band }}
-                  aria-hidden
-                />
-                <item.icon
-                  className={cn(
-                    "size-[1.15rem] transition-colors",
-                    active ? "text-ink-foreground" : "text-ink-foreground/55",
-                  )}
-                  strokeWidth={active ? 2.3 : 1.8}
-                />
-                <span
-                  className={cn(
-                    "text-[10.5px] leading-none font-semibold transition-colors",
-                    active ? "text-ink-foreground" : "text-ink-foreground/55",
-                  )}
+      <div
+        className="pointer-events-auto relative mx-3 mb-2 h-16"
+        style={
+          {
+            "--notch-x": `${(index + 0.5) * 25}%`,
+            transition: `--notch-x ${SLIDE}`,
+          } as React.CSSProperties
+        }
+      >
+        {/* The bar. A mask can't carry a border or a box-shadow, so the
+            elevation is a drop-shadow on the wrapper, which follows the
+            cut-out edge exactly. */}
+        <div
+          className="absolute inset-0"
+          style={{
+            filter:
+              "drop-shadow(0 1px 1px rgb(7 42 51 / 0.07)) drop-shadow(0 8px 22px rgb(7 42 51 / 0.16))",
+          }}
+          aria-hidden
+        >
+          <div
+            className="bg-card size-full rounded-[1.375rem]"
+            style={{ maskImage: mask, WebkitMaskImage: mask }}
+          />
+        </div>
+
+        {/* The raised destination. */}
+        <span
+          className="pointer-events-none absolute top-0 z-10 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full shadow-md"
+          style={{
+            left: "var(--notch-x)",
+            width: DISC * 2,
+            height: DISC * 2,
+            background: active.band,
+            transition: `background-color 300ms ease`,
+          }}
+          aria-hidden
+        >
+          <ActiveIcon className="size-[1.35rem] text-white" strokeWidth={2.2} />
+        </span>
+
+        <ul className="relative grid h-full grid-cols-4">
+          {ITEMS.map((item) => {
+            const isActive = item.href === active.href;
+            return (
+              <li key={item.href} className="min-w-0">
+                <Link
+                  href={item.href}
+                  aria-label={item.label}
+                  aria-current={isActive ? "page" : undefined}
+                  className="focus-visible:ring-ring flex h-full flex-col items-center justify-end gap-1 rounded-2xl pb-2.5 focus-visible:ring-2 focus-visible:outline-none"
                 >
-                  {item.label}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+                  {/* The active item's icon is up in the disc; hold its space
+                      so every label sits on the same line. */}
+                  <span className="grid h-5 place-items-center">
+                    {!isActive && (
+                      <item.icon
+                        className="text-muted-foreground size-[1.15rem]"
+                        strokeWidth={1.9}
+                      />
+                    )}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-[10.5px] leading-none font-semibold transition-colors",
+                      isActive ? "text-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    {item.label}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </nav>
   );
 }
 
-/** Desktop: a narrow rail, so the map keeps the width. */
+/* -------------------------------------------------------------- desktop -- */
+
 export function NavRail() {
   const pathname = usePathname();
+  const index = activeIndex(pathname);
+  const active = ITEMS[index];
+  const ActiveIcon = active.icon;
+  const mask = notchMask("100% var(--notch-y)");
+  const notchY = RAIL.header + index * (RAIL.item + RAIL.gap) + RAIL.iconCenter;
 
   return (
     <nav
-      className="bg-ink text-ink-foreground hidden h-full w-[4.75rem] shrink-0 flex-col items-center md:flex"
+      // Above the panel beside it, so the raised disc is not clipped by it.
+      className="relative z-20 hidden h-full w-[4.75rem] shrink-0 md:block"
       aria-label="Main"
+      style={
+        {
+          "--notch-y": `${notchY}px`,
+          transition: `--notch-y ${SLIDE}`,
+        } as React.CSSProperties
+      }
     >
-      <Link
-        href="/"
-        className="grid h-16 w-full place-items-center"
-        aria-label="ZamMove home"
+      {/* Same idea turned on its side: the disc leaves the rail's right edge. */}
+      <div
+        className="absolute inset-0"
+        style={{ filter: "drop-shadow(1px 0 0 var(--border))" }}
+        aria-hidden
       >
-        <ZamMoveLogo compact className="text-ink-foreground" />
-      </Link>
+        <div
+          className="bg-background size-full"
+          style={{ maskImage: mask, WebkitMaskImage: mask }}
+        />
+      </div>
 
-      <ul className="mt-2 flex w-full flex-col items-center gap-1 px-2">
-        {ITEMS.map((item) => {
-          const active = item.match(pathname);
-          return (
-            <li key={item.href} className="w-full">
-              <Link
-                href={item.href}
-                aria-label={item.label}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "relative flex w-full flex-col items-center gap-1 rounded-xl py-2.5 text-[10px] font-semibold transition-colors",
-                  active
-                    ? "bg-ink-soft text-ink-foreground"
-                    : "text-ink-foreground/55 hover:bg-ink-soft/60 hover:text-ink-foreground",
-                )}
-              >
-                <span
-                  className={cn(
-                    "absolute top-1 bottom-1 left-0 w-[3px] rounded-full transition-opacity",
-                    active ? "opacity-100" : "opacity-0",
-                  )}
-                  style={{ background: item.band }}
-                  aria-hidden
-                />
-                <item.icon className="size-5" strokeWidth={active ? 2.3 : 1.8} />
-                {item.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <span
+        className="pointer-events-none absolute right-0 z-10 grid translate-x-1/2 -translate-y-1/2 place-items-center rounded-full shadow-md"
+        style={{
+          top: "var(--notch-y)",
+          width: DISC * 2,
+          height: DISC * 2,
+          background: active.band,
+          transition: `top ${SLIDE}, background-color 300ms ease`,
+        }}
+        aria-hidden
+      >
+        <ActiveIcon className="size-[1.35rem] text-white" strokeWidth={2.2} />
+      </span>
+
+      <div className="relative flex h-full flex-col items-center">
+        <Link
+          href="/"
+          className="grid w-full place-items-center"
+          style={{ height: RAIL.header }}
+          aria-label="ZamMove home"
+        >
+          <ZamMoveLogo compact className="text-foreground" />
+        </Link>
+
+        <ul
+          className="flex w-full flex-col items-center"
+          style={{ gap: RAIL.gap }}
+        >
+          {ITEMS.map((item) => {
+            const isActive = item.href === active.href;
+            return (
+              <li key={item.href} className="w-full" style={{ height: RAIL.item }}>
+                <Link
+                  href={item.href}
+                  aria-label={item.label}
+                  aria-current={isActive ? "page" : undefined}
+                  className="focus-visible:ring-ring flex h-full flex-col items-center justify-between rounded-xl py-2 focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  <span className="grid h-5 place-items-center">
+                    {!isActive && (
+                      <item.icon className="text-muted-foreground size-5" strokeWidth={1.9} />
+                    )}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-[9.5px] leading-none font-semibold transition-colors",
+                      isActive ? "text-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    {item.label}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </nav>
   );
 }

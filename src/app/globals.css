@@ -4,6 +4,21 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The navigation notch travels with the active destination. Registering these
+   as typed custom properties is what lets the browser interpolate them, so the
+   cut-out and the raised badge slide together instead of jumping. */
+@property --notch-x {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 12.5%;
+}
+
+@property --notch-y {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 100px;
+}
+
 /* ==========================================================================
    ZamMove — "Vinta / Strait"
 
@@ -81,9 +96,12 @@
 
 :root {
   --radius: 0.875rem;
-  /* Height of the phone nav bar. Defined here, not on the app shell, because
+  /* Space reserved at the bottom of the phone layout for the floating nav.
+     Deliberately taller than the bar itself: the bar only reads as floating if
+     a strip of map shows between it and the sheet, and the raised disc needs
+     somewhere to rise into. Defined here, not on the app shell, because
      portalled overlays sit outside the shell and still need to clear it. */
-  --nav-h: 4.25rem;
+  --nav-h: 6rem;
 
   /* Vinta bands — constant across themes; a route's colour is its identity. */
   --band-1: #e0322b; /* red    */
@@ -280,6 +298,21 @@
   .maplibregl-ctrl-attrib a:hover { @apply text-foreground!; }
   .maplibregl-ctrl-attrib-button { @apply bg-transparent! dark:invert; }
   .maplibregl-canvas:focus { outline: none; }
+
+  /* On a phone the sheet and the floating nav own the bottom of the screen, so
+     MapLibre's bottom-right corner is never visible. OpenStreetMap attribution
+     is a licence condition, not decoration — move it to the free top-left
+     corner rather than letting it hide behind a panel. */
+  @media (width < 48rem) {
+    .maplibregl-ctrl-bottom-right {
+      inset: calc(env(safe-area-inset-top, 0px) + 0.5rem) auto auto 0.5rem;
+      /* Stop short of the zoom controls in the opposite corner. */
+      max-width: calc(100% - 4.5rem);
+    }
+    .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+      margin: 0;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
