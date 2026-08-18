@@ -31,6 +31,9 @@ Ask it "KCC Mall → Pasonanca" and it answers with a plan, not a map:
 | **Driver mode** | Start Route → broadcast → End Route, plus occupancy and boarding counts. |
 | **Community mapping** | Anyone can pin a loading point they use. Three confirmations from other commuters put it on the map. |
 | **Mobility dashboard** | For the city: units in service, service-gap per route, busy corridors, and — the useful half — *demand with no route to serve it*. |
+| **Ask ZamMove** | A conversation on top of the routing engine. Ask "how do I get from Yubenco Tetuan to Pasonanca?" and it answers from the network, never from memory — and draws the same itinerary on the map beside the answer. |
+| **Predictive ETA** | Blends the approaching unit's own speed with what that route has actually managed at this hour of the week, and always says which it is leaning on. |
+| **Demand & service intelligence** | Peak hours and busy corridors from real trip requests; under- and over-supplied routes from live units against the route plan. |
 
 ## Stack
 
@@ -39,6 +42,7 @@ Ask it "KCC Mall → Pasonanca" and it answers with a plan, not a map:
 - **mapcn** map components over **MapLibre GL**, on a quiet vector rendering of **OpenStreetMap** — no API key
 - **shadcn/ui** primitives
 - Custom session auth (PBKDF2 + bearer tokens), no third-party identity provider
+- **AI SDK** + **OpenRouter** (DeepSeek) for the assistant — server-side only, tool-calling into Convex
 
 ## Getting started
 
@@ -68,6 +72,40 @@ and the map, the ETAs and the dashboard all come alive.
 
 All three use the password `zammove2026`. Change or remove them before this
 goes anywhere real — see `convex/seed.ts`.
+
+## The assistant
+
+The rule the assistant is built around: **it does not know Zamboanga's routes —
+its tools do.**
+
+Every route number, loading point, fare and arrival estimate it states comes
+from a tool call against the network in that same conversation. It cannot recall
+a route from training data or infer that a jeepney "probably" runs somewhere,
+because it has no path to an answer except `findPlace` → `planTrip` and the
+other tools in `src/lib/agent/tools.ts`. Ask it for a jeepney to Cebu and it
+says there isn't one rather than inventing a plausible route.
+
+When it plans a trip, the page re-plans the same request against Convex and
+paints that itinerary on the shared map — so the words and the map cannot
+disagree.
+
+```
+src/lib/agent/tools.ts        the only way the model can learn anything
+src/app/api/agent/chat/       the streaming route handler
+convex/intelligence.ts        predictive ETA, demand forecast, service snapshot
+```
+
+The predictions are computed in Convex from observed data — the `pings` track
+log, the `searches` demand log, live vehicle positions — not produced by the
+model. `predictArrival` reports its `basis` (`live`, `live-and-history`,
+`history`, `timetable`) so an estimate never sounds more certain than it is.
+
+Set `OPENROUTER_API_KEY` in `.env.local`. The key is read only on the server;
+the browser never sees it and never calls OpenRouter. No `appName` or `appUrl`
+is passed to the provider, so OpenRouter's optional attribution headers
+(`X-OpenRouter-Title`, `HTTP-Referer`) are not sent and the requests are not
+tied to a named app — though usage is still metered against the key itself, as
+it must be.
 
 ## The route network
 

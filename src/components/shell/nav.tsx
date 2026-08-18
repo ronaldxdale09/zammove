@@ -18,7 +18,7 @@ import { useId } from "react";
 import { usePathname } from "next/navigation";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
-import { Compass, Map as MapIcon, Users, CircleUser } from "lucide-react";
+import { Compass, Map as MapIcon, Sparkles, Users, CircleUser } from "lucide-react";
 import { VintaMark } from "@/components/brand/vinta";
 import { useElementSize } from "@/lib/use-element-size";
 import { tracePath } from "./nav-trace";
@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/", label: "Ride", icon: Compass, match: (p: string) => p === "/" },
+  { href: "/assistant", label: "Ask", icon: Sparkles, match: (p: string) => p.startsWith("/assistant") },
   { href: "/routes", label: "Routes", icon: MapIcon, match: (p: string) => p.startsWith("/routes") },
   { href: "/community", label: "Community", icon: Users, match: (p: string) => p.startsWith("/community") },
   { href: "/account", label: "Account", icon: CircleUser, match: (p: string) => p.startsWith("/account") },
@@ -261,7 +262,10 @@ export function NavRail() {
           <Trace index={index} size={size} vertical />
           {/* The stroke keeps the rightmost strip to itself; the items stay
               clear of it so the line never runs through a label. */}
-          <ul className="relative z-10 grid h-full w-full grid-rows-4 pr-3">
+          <ul
+            className="relative z-10 grid h-full w-full pr-3"
+            style={{ gridTemplateRows: `repeat(${ITEMS.length}, minmax(0, 1fr))` }}
+          >
             {ITEMS.map((item) => {
               const active = item.match(pathname);
               return (

@@ -170,6 +170,9 @@ export const tick = internalMutation({
 
     const dtHours = state.tickMs / 3_600_000;
     const now = Date.now();
+    // Sampled into the analytics log, so the predictive ETA has a past to learn
+    // from rather than only ever knowing the present.
+    const PING_EVERY_MS = 30_000;
 
     for (const position of positions) {
       if (!simulatedIds.has(position.vehicleId)) continue;
@@ -196,6 +199,18 @@ export const tick = internalMutation({
       }
 
       const at = pointAtKm(geometry, progressKm, cumulative);
+
+      if (now - position.updatedAt >= PING_EVERY_MS) {
+        await ctx.db.insert("pings", {
+          tripId: position.tripId,
+          routeCode: position.routeCode,
+          lat: at.point[1],
+          lon: at.point[0],
+          speedKph: Math.round(speedKph),
+          at: now,
+        });
+      }
+
       await ctx.db.patch(position._id, {
         lat: at.point[1],
         lon: at.point[0],

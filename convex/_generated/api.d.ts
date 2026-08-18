@@ -12,6 +12,7 @@ import type * as auth from "../auth.js";
 import type * as contributions from "../contributions.js";
 import type * as crons from "../crons.js";
 import type * as dashboard from "../dashboard.js";
+import type * as intelligence from "../intelligence.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as maintenance from "../maintenance.js";
 import type * as network from "../network.js";
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   contributions: typeof contributions;
   crons: typeof crons;
   dashboard: typeof dashboard;
+  intelligence: typeof intelligence;
   "lib/auth": typeof lib_auth;
   maintenance: typeof maintenance;
   network: typeof network;
