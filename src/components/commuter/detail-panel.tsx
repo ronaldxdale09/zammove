@@ -41,7 +41,7 @@ export function DetailPanel({
           className={cn(
             "bg-card text-card-foreground border-border fixed z-50 border shadow-[var(--shadow-sheet)] focus:outline-none",
             // Phone: a sheet above the nav bar.
-            "inset-x-0 bottom-(--nav-h) max-h-[80dvh] overflow-y-auto rounded-t-2xl",
+            "inset-x-0 bottom-(--nav-total) max-h-[80dvh] overflow-y-auto rounded-t-2xl",
             "data-[state=open]:animate-in data-[state=closed]:animate-out",
             "data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom",
             // Desktop: a card floating over the map, clear of the rail.

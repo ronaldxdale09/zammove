@@ -74,7 +74,7 @@ type SceneValue = {
   setSheetHeight: (height: SheetHeight) => void;
 };
 
-export type SheetHeight = "peek" | "half" | "full";
+export type SheetHeight = "closed" | "peek" | "half" | "full";
 
 const SceneContext = createContext<SceneValue | null>(null);
 

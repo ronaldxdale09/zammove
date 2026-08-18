@@ -13,7 +13,7 @@ import { RouteLines, ItineraryLine, type RouteLine } from "@/components/map/rout
 import { StopMarkers, PointMarker, type StopPin } from "@/components/map/stop-markers";
 import { VehicleMarkers, type LiveVehicle } from "@/components/map/vehicle-markers";
 import { useMapScene } from "./scene";
-import { DETENT } from "./sheet-panel";
+import { detentPx } from "./sheet-panel";
 import type { LngLat } from "@/lib/geo";
 
 export function SharedMap({
@@ -31,7 +31,9 @@ export function SharedMap({
   useEffect(() => {
     const measure = () =>
       setSheetCover(
-        window.innerWidth < 768 ? Math.round(window.innerHeight * DETENT[sheetHeight]) + 24 : 0,
+        window.innerWidth < 768
+          ? Math.round(detentPx(sheetHeight, window.innerHeight)) + 24
+          : 0,
       );
     measure();
     window.addEventListener("resize", measure);

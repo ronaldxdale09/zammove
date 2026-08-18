@@ -3,19 +3,37 @@
 /**
  * The panel that carries every commuter screen.
  *
- * On a phone it is a bottom sheet you drag between three heights — a peek that
- * leaves the map readable, a working height, and full screen. On a desktop it
- * becomes a fixed rail beside the map, because a stretched phone layout is not
- * a desktop design.
+ * On a phone it is a bottom sheet you drag between four heights, the lowest of
+ * which gets out of the way entirely and leaves a lip you can pull back up —
+ * a sheet you cannot put away is a sheet that has taken your map. On a desktop
+ * it becomes a fixed rail beside the map, because a stretched phone layout is
+ * not a desktop design.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { VintaHandle } from "@/components/brand/vinta";
+import { navLabelFor } from "./nav";
 import { cn } from "@/lib/utils";
 import type { SheetHeight } from "./scene";
 
-/** Fractions of the viewport height each detent occupies. */
-export const DETENT: Record<SheetHeight, number> = { peek: 0.22, half: 0.55, full: 0.92 };
-const ORDER: SheetHeight[] = ["peek", "half", "full"];
+/** The lip left behind when the sheet is put away, in pixels. */
+export const CLOSED_PX = 52;
+
+/** Fractions of the viewport the open detents occupy. */
+const OPEN_FRACTION: Record<Exclude<SheetHeight, "closed">, number> = {
+  peek: 0.26,
+  half: 0.56,
+  full: 0.92,
+};
+
+export const ORDER: SheetHeight[] = ["closed", "peek", "half", "full"];
+
+/** How tall a detent is right now. Shared with the map, which has to know how
+ *  much of itself the sheet is covering before it frames anything. */
+export function detentPx(height: SheetHeight, viewportHeight: number): number {
+  return height === "closed" ? CLOSED_PX : OPEN_FRACTION[height] * viewportHeight;
+}
 
 export function SheetPanel({
   children,
@@ -28,102 +46,152 @@ export function SheetPanel({
   onHeightChange: (height: SheetHeight) => void;
   className?: string;
 }) {
-  const [dragOffset, setDragOffset] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const dragging = useRef<{ startY: number; startFraction: number } | null>(null);
+  const [liveHeight, setLiveHeight] = useState<number | null>(null);
+  const drag = useRef<{ startY: number; startHeight: number } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
 
   const settle = useCallback(
-    (fraction: number) => {
-      // Snap to whichever detent the drag ended nearest.
+    (px: number) => {
+      const viewport = window.innerHeight || 1;
       const nearest = ORDER.reduce((best, key) =>
-        Math.abs(DETENT[key] - fraction) < Math.abs(DETENT[best] - fraction) ? key : best,
+        Math.abs(detentPx(key, viewport) - px) < Math.abs(detentPx(best, viewport) - px)
+          ? key
+          : best,
       );
       onHeightChange(nearest);
-      setDragOffset(0);
+      setLiveHeight(null);
     },
     [onHeightChange],
   );
 
   const onPointerDown = (event: React.PointerEvent) => {
-    dragging.current = { startY: event.clientY, startFraction: DETENT[height] };
-    setIsDragging(true);
+    drag.current = {
+      startY: event.clientY,
+      startHeight: panelRef.current?.offsetHeight ?? 0,
+    };
     (event.target as HTMLElement).setPointerCapture(event.pointerId);
   };
 
   const onPointerMove = (event: React.PointerEvent) => {
-    if (!dragging.current) return;
-    setDragOffset(event.clientY - dragging.current.startY);
+    if (!drag.current) return;
+    const next = drag.current.startHeight - (event.clientY - drag.current.startY);
+    setLiveHeight(
+      Math.max(CLOSED_PX, Math.min(next, OPEN_FRACTION.full * window.innerHeight)),
+    );
   };
 
   const onPointerUp = () => {
-    setIsDragging(false);
-    if (!dragging.current) return;
-    const viewport = window.innerHeight || 1;
-    settle(dragging.current.startFraction - dragOffset / viewport);
-    dragging.current = null;
+    if (!drag.current) return;
+    settle(liveHeight ?? drag.current.startHeight);
+    drag.current = null;
   };
 
-  // Keyboard parity for the drag handle.
-  const onKeyDown = (event: React.KeyboardEvent) => {
+  const step = (direction: 1 | -1) => {
     const index = ORDER.indexOf(height);
-    if (event.key === "ArrowUp" && index < ORDER.length - 1) {
+    const next = ORDER[Math.max(0, Math.min(ORDER.length - 1, index + direction))];
+    onHeightChange(next);
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === "ArrowUp") {
       event.preventDefault();
-      onHeightChange(ORDER[index + 1]);
-    } else if (event.key === "ArrowDown" && index > 0) {
+      step(1);
+    } else if (event.key === "ArrowDown") {
       event.preventDefault();
-      onHeightChange(ORDER[index - 1]);
+      step(-1);
     }
   };
 
+  // Coming back from closed should start at the top of the screen's content,
+  // not wherever it was scrolled to before.
   useEffect(() => {
-    if (height === "full") panelRef.current?.scrollTo({ top: 0 });
+    if (height === "closed") scrollRef.current?.scrollTo({ top: 0 });
   }, [height]);
+
+  const closed = height === "closed";
+  const dragging = liveHeight !== null;
+  const label = navLabelFor(pathname);
 
   return (
     <section
+      ref={panelRef}
       className={cn(
-        // Phone: a sheet pinned to the bottom edge.
-        "bg-card border-border pointer-events-auto fixed inset-x-0 bottom-[var(--nav-h)] z-30 flex flex-col rounded-t-[1.75rem] border-t shadow-[var(--shadow-sheet)]",
+        "bg-card border-border pointer-events-auto fixed inset-x-0 bottom-(--nav-total) z-30 flex flex-col rounded-t-2xl border-t",
+        "shadow-[0_-1px_0_0_rgb(7_42_51/0.06),0_-16px_36px_-18px_rgb(7_42_51/0.3)]",
         // Desktop: a rail on the left, full height, no dragging.
         "md:static md:inset-auto md:h-full md:w-[26rem] md:shrink-0 md:rounded-none md:border-t-0 md:border-r md:shadow-none lg:w-[29rem]",
-        // The detent drives height through a custom property so the desktop
-        // rule can still win — an inline `height` would beat any class.
         "h-(--sheet-h) md:h-full",
-        !isDragging && "transition-[height] duration-300 ease-out",
+        !dragging && "transition-[height] duration-300 ease-out",
         className,
       )}
       style={
         {
-          "--sheet-h": `calc(${DETENT[height] * 100}dvh - ${dragOffset}px)`,
+          "--sheet-h": dragging
+            ? `${liveHeight}px`
+            : closed
+              ? `${CLOSED_PX}px`
+              : `${OPEN_FRACTION[height as Exclude<SheetHeight, "closed">] * 100}dvh`,
         } as React.CSSProperties
       }
     >
-      {/* Drag handle — phone only, and the sheet's one piece of sail. */}
-      <button
-        type="button"
-        aria-label={`Resize panel (currently ${height})`}
-        className="group grid h-8 w-full shrink-0 cursor-grab touch-none place-items-center active:cursor-grabbing md:hidden"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onKeyDown={onKeyDown}
-      >
-        <VintaHandle className="group-hover:opacity-100 group-active:opacity-100" />
-      </button>
+      {/* Grab rail — phone only. Drag it, or use the button to put the sheet
+          away and bring it back. */}
+      <div className="relative flex h-13 shrink-0 items-center md:hidden">
+        <button
+          type="button"
+          aria-label={closed ? "Open panel" : `Resize panel (currently ${height})`}
+          className="group absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onKeyDown={onKeyDown}
+          onClick={() => closed && onHeightChange("half")}
+        >
+          <span
+            className={cn(
+              "absolute left-1/2 -translate-x-1/2 transition-all",
+              closed ? "top-2.5" : "top-3",
+            )}
+          >
+            <VintaHandle className="group-hover:opacity-100 group-active:opacity-100" />
+          </span>
+
+          {/* A blank strip says nothing; name what pulling it up would show. */}
+          {closed && (
+            <span className="text-muted-foreground absolute bottom-2 left-5 text-xs font-semibold">
+              {label}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onHeightChange(closed ? "half" : "closed")}
+          aria-label={closed ? "Show panel" : "Hide panel"}
+          aria-expanded={!closed}
+          className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring absolute top-1.5 right-2 z-10 grid size-9 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        >
+          {closed ? <ChevronUp className="size-5" /> : <ChevronDown className="size-5" />}
+        </button>
+      </div>
 
       <div className="relative min-h-0 flex-1">
         <div
-          ref={panelRef}
-          className="no-scrollbar h-full overflow-y-auto overscroll-contain"
+          ref={scrollRef}
+          className={cn(
+            "no-scrollbar h-full overflow-y-auto overscroll-contain",
+            // Nothing to read in a 52px lip; don't let it flash past.
+            closed && "invisible md:visible",
+          )}
         >
           {children}
-          {/* Clear the nav so the last row is never hidden behind it. */}
           <div className="h-4 md:h-6" />
         </div>
 
-        {/* A fade tells you the list continues; a hard cut looks like a bug. */}
+        {/* A fade says the list continues; a hard cut reads as a bug. */}
         <div
           className="from-card pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t to-transparent"
           aria-hidden

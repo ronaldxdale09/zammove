@@ -96,12 +96,12 @@
 
 :root {
   --radius: 0.875rem;
-  /* Space reserved at the bottom of the phone layout for the floating nav.
-     Deliberately taller than the bar itself: the bar only reads as floating if
-     a strip of map shows between it and the sheet, and the raised disc needs
-     somewhere to rise into. Defined here, not on the app shell, because
-     portalled overlays sit outside the shell and still need to clear it. */
-  --nav-h: 6rem;
+  /* The phone nav bar. `--nav-total` includes the home-indicator inset, and is
+     what anything sitting on top of the bar should clear. Defined here, not on
+     the app shell, because portalled overlays sit outside the shell and still
+     need to clear it. */
+  --nav-h: 5.5rem;
+  --nav-total: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
 
   /* Vinta bands — constant across themes; a route's colour is its identity. */
   --band-1: #e0322b; /* red    */
