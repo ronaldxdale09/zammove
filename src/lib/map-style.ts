@@ -65,12 +65,23 @@ export const darkStyle = base(
 
 export const mapStyles = { light: lightStyle, dark: darkStyle };
 
-/** Zamboanga City, framed on the city proper where most trips start. */
 export const ZAMBOANGA = {
   center: [122.0757, 6.9105] as [number, number],
   zoom: 12.4,
+  /** How far the map may be panned — the whole city, including the barangays
+   *  out along the coasts. */
   bounds: [
     [121.8, 6.7],
     [122.45, 7.2],
+  ] as [[number, number], [number, number]],
+  /**
+   * The default view: the city proper, from Baliwasan across to Talon-Talon and
+   * up to Pasonanca. Framing the *whole* network instead would zoom out until
+   * the built-up area — where nearly every trip begins — is a smudge, because
+   * the Labuan and Curuan services run tens of kilometres out of town.
+   */
+  cityProper: [
+    [122.043, 6.893],
+    [122.126, 6.959],
   ] as [[number, number], [number, number]],
 };

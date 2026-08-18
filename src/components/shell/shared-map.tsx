@@ -4,10 +4,11 @@
  * The one map instance the commuter app keeps alive. Screens describe what it
  * should show through the scene context; this renders that description.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { ZamMap, FitBounds, MapClickTarget } from "@/components/map/zam-map";
+import { ZAMBOANGA } from "@/lib/map-style";
 import { RouteLines, ItineraryLine, type RouteLine } from "@/components/map/route-lines";
 import { StopMarkers, PointMarker, type StopPin } from "@/components/map/stop-markers";
 import { VehicleMarkers, type LiveVehicle } from "@/components/map/vehicle-markers";
@@ -22,7 +23,7 @@ export function SharedMap({
   onSelectVehicle?: (vehicle: LiveVehicle) => void;
   onSelectStop?: (stop: StopPin) => void;
 }) {
-  const { scene, setScene, focusCoords, focusToken, sheetHeight } = useMapScene();
+  const { scene, setScene, focus, focusCoords, focusToken, sheetHeight } = useMapScene();
 
   // On a phone the sheet covers the bottom of the map, so an itinerary framed
   // against the full viewport would sit half-hidden behind it.
@@ -47,6 +48,7 @@ export function SharedMap({
         code: r.code,
         name: r.name,
         color: r.color,
+        vehicleType: r.vehicleType,
         geometry: r.geometry as LngLat[],
       })),
     [geometry],
@@ -57,6 +59,15 @@ export function SharedMap({
     for (const route of routeLines) out.set(route.code, route.geometry);
     return out;
   }, [routeLines]);
+
+  // Frame the city proper on first load, so the map fills whatever viewport it
+  // has instead of sitting at one fixed zoom that only suits a phone.
+  const framedOnce = useRef(false);
+  useEffect(() => {
+    if (framedOnce.current || focusToken !== 0 || !routeLines.length) return;
+    framedOnce.current = true;
+    focus(ZAMBOANGA.cityProper);
+  }, [routeLines, focus, focusToken]);
 
   return (
     <ZamMap onLocate={undefined}>

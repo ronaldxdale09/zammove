@@ -81,6 +81,9 @@
 
 :root {
   --radius: 0.875rem;
+  /* Height of the phone nav bar. Defined here, not on the app shell, because
+     portalled overlays sit outside the shell and still need to clear it. */
+  --nav-h: 4.25rem;
 
   /* Vinta bands — constant across themes; a route's colour is its identity. */
   --band-1: #e0322b; /* red    */

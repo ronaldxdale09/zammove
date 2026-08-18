@@ -30,10 +30,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const [stop, setStop] = useState<StopPin | null>(null);
 
   return (
-    <div
-      className="flex h-dvh w-full overflow-hidden"
-      style={{ ["--nav-h" as string]: "4.25rem" }}
-    >
+    <div className="flex h-dvh w-full overflow-hidden">
       <NavRail />
 
       <SheetPanel height={sheetHeight} onHeightChange={setSheetHeight}>

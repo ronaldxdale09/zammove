@@ -15,6 +15,8 @@ export type RouteLine = {
   code: string;
   name: string;
   color: string;
+  /** Jeepney, modern PUJ or bus — buses are the provincial long-hauls. */
+  vehicleType: string;
   geometry: LngLat[];
 };
 

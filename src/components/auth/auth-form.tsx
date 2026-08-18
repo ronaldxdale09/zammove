@@ -7,12 +7,29 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { JeepneyGlyph, LoadingBayGlyph } from "@/components/map/jeepney-icon";
 import { useAuth, type Role } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
-const ROLES: { value: Role; label: string; hint: string }[] = [
-  { value: "commuter", label: "I ride", hint: "Plan trips, pin loading points" },
-  { value: "driver", label: "I drive", hint: "Share your route while in service" },
+/** The same two glyphs the map uses: a commuter waiting in a bay, and a unit. */
+const ROLES: {
+  value: Role;
+  label: string;
+  hint: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  {
+    value: "commuter",
+    label: "I ride",
+    hint: "Plan trips, pin loading points",
+    icon: LoadingBayGlyph,
+  },
+  {
+    value: "driver",
+    label: "I drive",
+    hint: "Share your route while in service",
+    icon: JeepneyGlyph,
+  },
 ];
 
 export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
@@ -97,6 +114,18 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
                       : "border-border hover:border-foreground/30",
                   )}
                 >
+                  <span
+                    className={cn(
+                      "mb-2 grid h-8 w-9 place-items-center rounded-lg transition-colors",
+                      role === option.value
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    <option.icon
+                      className={option.value === "driver" ? "w-6" : "h-4.5"}
+                    />
+                  </span>
                   <span className="block text-sm font-semibold">{option.label}</span>
                   <span className="text-muted-foreground mt-0.5 block text-[11px] leading-snug">
                     {option.hint}

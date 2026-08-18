@@ -135,7 +135,6 @@ export function VehicleMarkers({
             key={vehicle._id}
             longitude={vehicle.lngLat[0]}
             latitude={vehicle.lngLat[1]}
-            onClick={onSelect ? () => onSelect(vehicle) : undefined}
           >
             <MarkerContent
               className={cn(
@@ -143,7 +142,29 @@ export function VehicleMarkers({
                 muted ? "opacity-25" : "opacity-100",
               )}
             >
-              <div className="relative grid h-8 w-9 place-items-center">
+              {/*
+                Selection fires on pointer-down rather than click. A vehicle
+                marker moves a pixel or two between mousedown and mouseup, so the
+                element under the pointer changes and the browser never
+                synthesises a click — the jeepney simply refuses to be tapped.
+              */}
+              <div
+                role="button"
+                tabIndex={0}
+                aria-label={`${vehicle.routeCode}, body ${vehicle.bodyNumber}`}
+                onPointerDown={onSelect ? () => onSelect(vehicle) : undefined}
+                onKeyDown={
+                  onSelect
+                    ? (event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          onSelect(vehicle);
+                        }
+                      }
+                    : undefined
+                }
+                className="focus-visible:ring-ring relative grid h-9 w-10 place-items-center rounded-lg focus-visible:ring-2 focus-visible:outline-none"
+              >
                 {/* Heading pointer, outside the badge so it reads as direction. */}
                 <span
                   className="absolute inset-0"

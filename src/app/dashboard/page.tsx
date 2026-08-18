@@ -78,6 +78,7 @@ function Dashboard({
         code: r.code,
         name: r.name,
         color: r.color,
+        vehicleType: r.vehicleType,
         geometry: r.geometry as LngLat[],
       })),
     [geometry],
