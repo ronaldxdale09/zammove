@@ -92,6 +92,9 @@ function ItemContent({
  * is translated by one tab width per index. Sliding a transform is smooth and
  * cheap; morphing a path between shapes is neither.
  */
+/** How far in from each end the line fades up to full strength. */
+const FADE_PX = 14;
+
 function Trace({
   index,
   size,
@@ -109,13 +112,16 @@ function Trace({
   if (!d) return null;
 
   const offset = index * column;
+  const stop = Math.min(0.3, FADE_PX / span);
+  const width = size.width;
+  const height = size.height;
 
   return (
     <svg
       className="pointer-events-none absolute inset-0 overflow-hidden"
-      width={size.width}
-      height={size.height}
-      viewBox={`0 0 ${size.width} ${size.height}`}
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
       fill="none"
       aria-hidden
     >
@@ -125,16 +131,16 @@ function Trace({
           gradientUnits="userSpaceOnUse"
           x1={0}
           y1={0}
-          x2={vertical ? 0 : size.width}
-          y2={vertical ? size.height : 0}
+          x2={vertical ? 0 : span}
+          y2={vertical ? span : 0}
         >
           <stop offset="0" stopColor="white" stopOpacity="0" />
-          <stop offset="0.16" stopColor="white" stopOpacity="1" />
-          <stop offset="0.84" stopColor="white" stopOpacity="1" />
+          <stop offset={stop} stopColor="white" stopOpacity="1" />
+          <stop offset={1 - stop} stopColor="white" stopOpacity="1" />
           <stop offset="1" stopColor="white" stopOpacity="0" />
         </linearGradient>
         <mask id={`${id}-mask`}>
-          <rect width={size.width} height={size.height} fill={`url(#${id}-fade)`} />
+          <rect width={width} height={height} fill={`url(#${id}-fade)`} />
         </mask>
       </defs>
 

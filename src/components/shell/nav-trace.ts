@@ -22,8 +22,11 @@ type TraceOptions = {
   flip?: boolean;
 };
 
-/** How much of a tab the cradle spans. */
-const ARCH = 0.46;
+/** How much of a tab the cradle spans. Tight enough to hug the icon and its
+ *  label, and to leave clear bar either side of it — a cradle that fills the
+ *  whole tab reaches the ends of the bar, where there is no room left to fade
+ *  the line out and the first tab comes out lopsided. */
+const ARCH = 0.34;
 /** Radius of the cradle's shoulders. Generous, so the turn reads as a curve. */
 const SHOULDER = 17;
 /** How far the rule eases outward before it commits to the turn. The longer
