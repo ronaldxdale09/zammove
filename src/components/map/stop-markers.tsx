@@ -8,9 +8,9 @@
  * points, then every roadside spot. Pins still awaiting community confirmation
  * are drawn as outlines — visible, clearly not yet part of the network.
  */
-import { useEffect, useState } from "react";
-import { MapMarker, MarkerContent, MarkerLabel, useMap } from "@/components/ui/map";
+import { MapMarker, MarkerContent, MarkerLabel } from "@/components/ui/map";
 import { LoadingBayGlyph, TerminalGlyph } from "./jeepney-icon";
+import { inView, useMapViewport } from "./zam-map";
 import { cn } from "@/lib/utils";
 
 export type StopPin = {
@@ -26,27 +26,14 @@ export type StopPin = {
 
 /** Below these zooms, a stop of this kind would only add clutter. */
 const MIN_ZOOM: Record<StopPin["kind"], number> = {
-  terminal: 11.5,
-  official: 13,
-  loading: 14.5,
+  terminal: 12.4,
+  official: 13.6,
+  loading: 14.8,
 };
 
-export function useMapZoom(): number {
-  const { map, isLoaded } = useMap();
-  const [zoom, setZoom] = useState(() => map?.getZoom() ?? 12);
-
-  useEffect(() => {
-    if (!map || !isLoaded) return;
-    const update = () => setZoom(map.getZoom());
-    update();
-    map.on("zoom", update);
-    return () => {
-      map.off("zoom", update);
-    };
-  }, [map, isLoaded]);
-
-  return zoom;
-}
+/** Below this, even the stops that are shown are drawn as plain dots. A city
+ *  view wants to read as a network, not as a field of icons. */
+const GLYPH_FROM_ZOOM = 13.9;
 
 export function StopMarkers({
   stops,
@@ -62,16 +49,19 @@ export function StopMarkers({
   routeFilter?: string[];
   showLabels?: boolean;
 }) {
-  const zoom = useMapZoom();
+  const { zoom, bounds } = useMapViewport();
   if (!stops) return null;
+
+  const detailed = zoom >= GLYPH_FROM_ZOOM;
 
   const visible = stops.filter((stop) => {
     if (stop.status === "rejected") return false;
     if (routeFilter?.length && !stop.routeCodes.some((c) => routeFilter.includes(c))) {
       return false;
     }
+    if (!inView(bounds, stop.lon, stop.lat)) return false;
     // A pin awaiting review should be easy to find and review.
-    if (stop.status === "proposed") return zoom >= 11.5;
+    if (stop.status === "proposed") return zoom >= 12;
     return zoom >= MIN_ZOOM[stop.kind];
   });
 
@@ -80,7 +70,8 @@ export function StopMarkers({
       {visible.map((stop) => {
         const selected = selectedId === stop._id;
         const proposed = stop.status === "proposed";
-        const labelled = showLabels && zoom >= 12.5 && (stop.kind === "terminal" || selected);
+        const labelled =
+          showLabels && (selected || (zoom >= GLYPH_FROM_ZOOM && stop.kind === "terminal"));
 
         return (
           <MapMarker
@@ -90,7 +81,12 @@ export function StopMarkers({
             onClick={onSelect ? () => onSelect(stop) : undefined}
           >
             <MarkerContent className={cn("transition-transform", selected && "scale-115")}>
-              <StopGlyph kind={stop.kind} proposed={proposed} selected={selected} />
+              <StopGlyph
+                kind={stop.kind}
+                proposed={proposed}
+                selected={selected}
+                detailed={detailed || selected}
+              />
             </MarkerContent>
 
             {labelled && (
@@ -120,11 +116,31 @@ function StopGlyph({
   kind,
   proposed,
   selected,
+  detailed,
 }: {
   kind: StopPin["kind"];
   proposed: boolean;
   selected: boolean;
+  detailed: boolean;
 }) {
+  // Far out, a stop is a dot sized by how much it matters.
+  if (!detailed) {
+    return (
+      <span
+        className={cn(
+          "border-background block rounded-full border-2 shadow-sm",
+          proposed
+            ? "border-accent size-2.5 border-dashed bg-transparent"
+            : kind === "terminal"
+              ? "bg-ink size-2.5"
+              : kind === "official"
+                ? "size-2 bg-[var(--sun)]"
+                : "bg-muted-foreground size-1.5",
+        )}
+      />
+    );
+  }
+
   if (proposed) {
     return (
       <span

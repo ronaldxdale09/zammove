@@ -36,7 +36,7 @@ Ask it "KCC Mall → Pasonanca" and it answers with a plan, not a map:
 
 - **Next.js 16.3** (App Router, Turbopack) + **React 19** + **Tailwind CSS v4**
 - **Convex** for the database, reactive queries and scheduled work
-- **mapcn** map components over **MapLibre GL**, on **OpenStreetMap** tiles — no API key, no map vendor
+- **mapcn** map components over **MapLibre GL**, on a quiet vector rendering of **OpenStreetMap** — no API key
 - **shadcn/ui** primitives
 - Custom session auth (PBKDF2 + bearer tokens), no third-party identity provider
 
@@ -125,10 +125,11 @@ of the journey is riding and how much is you standing in the sun.
 
 ## Notes on going live
 
-- **Tiles.** The default basemap is the OpenStreetMap standard tile server,
-  which is fine for development and demos but [not for production
-  traffic](https://operations.osmfoundation.org/policies/tiles/). Point
-  `NEXT_PUBLIC_TILE_URL` at your own tile server or a provider.
+- **Tiles.** The basemap is a vector rendering of OpenStreetMap, stripped of
+  the points of interest a transit map has no use for and tinted so the strait
+  reads as water. Set `NEXT_PUBLIC_TILE_URL` to serve raster tiles from your own
+  server instead; the OpenStreetMap standard tile server is fine for development
+  but [not for production traffic](https://operations.osmfoundation.org/policies/tiles/).
 - **Route data is unverified.** The alignments are a starting point for the
   community and the LGU to correct, not an official publication of the City
   Government of Zamboanga.

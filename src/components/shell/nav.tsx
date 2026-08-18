@@ -227,7 +227,7 @@ export function NavRail() {
 
   return (
     <nav className="hidden h-full shrink-0 py-3 pl-3 md:block" aria-label="Main">
-      <div className="border-border bg-card flex w-[4.75rem] flex-col items-center rounded-[2rem] border py-3 shadow-[0_2px_4px_-2px_rgb(7_42_51/0.1),0_12px_28px_-14px_rgb(7_42_51/0.3)]">
+      <div className="border-border bg-card flex w-[5.75rem] flex-col items-center rounded-[2rem] border py-3 shadow-[0_2px_4px_-2px_rgb(7_42_51/0.1),0_12px_28px_-14px_rgb(7_42_51/0.3)]">
         <Link
           href="/"
           aria-label="ZamMove home"
@@ -244,7 +244,9 @@ export function NavRail() {
           style={{ height: ITEMS.length * 62 }}
         >
           <Trace index={index} size={size} vertical />
-          <ul className="relative z-10 grid h-full w-full grid-rows-4">
+          {/* The stroke keeps the leftmost strip to itself; the items start
+              clear of it so the line never runs through a label. */}
+          <ul className="relative z-10 grid h-full w-full grid-rows-4 pl-4">
             {ITEMS.map((item) => {
               const active = item.match(pathname);
               return (

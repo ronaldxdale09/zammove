@@ -9,6 +9,7 @@
  * so a commuter keeps their bearings.
  */
 import { MapRoute } from "@/components/ui/map";
+import { useMapViewport } from "./zam-map";
 import type { LngLat } from "@/lib/geo";
 
 export type RouteLine = {
@@ -34,13 +35,20 @@ export function RouteLines({
   dimmed?: boolean;
 }) {
   const hasSelection = !!selected?.length;
+  const { zoom } = useMapViewport();
+
+  // Twenty corridors at city zoom is a thicket. Drawn fine and pale they read
+  // as the shape of the network; they gain weight as you move in and start
+  // needing to follow one.
+  const far = zoom < 13;
 
   return (
     <>
       {routes.map((route) => {
         const isSelected = !hasSelection || selected!.includes(route.code);
-        const opacity = dimmed ? 0.12 : isSelected ? 0.9 : 0.14;
-        const width = isSelected && hasSelection ? 5 : 3;
+        const base = far ? 0.72 : 0.92;
+        const opacity = dimmed ? 0.1 : isSelected ? base : 0.12;
+        const width = isSelected && hasSelection ? 5 : far ? 2.2 : 3;
 
         return (
           <MapRoute

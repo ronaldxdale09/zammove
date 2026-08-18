@@ -7,24 +7,26 @@
  * framing, and the small set of behaviours the app relies on: theme following,
  * bounds fitting, and click-to-pin.
  */
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { Map, MapControls, useMap, type MapProps } from "@/components/ui/map";
-import { mapStyles, ZAMBOANGA } from "@/lib/map-style";
+import type { LngLatBounds } from "maplibre-gl";
+import { BASEMAP_TINT, DECLUTTER, mapStyles, ZAMBOANGA } from "@/lib/map-style";
 import { boundsOf, type LngLat } from "@/lib/geo";
 import { cn } from "@/lib/utils";
 
 type ZamMapProps = Omit<MapProps, "styles"> & {
-  /** Hide the zoom/locate controls on screens where a sheet covers them. */
+  /** Hide the zoom controls on screens where a sheet covers them. */
   controls?: boolean;
-  onLocate?: (coords: { longitude: number; latitude: number }) => void;
+  /** Rendered alongside the zoom controls, e.g. the locate button. */
+  extraControls?: React.ReactNode;
 };
 
 export function ZamMap({
   children,
   className,
   controls = true,
-  onLocate,
+  extraControls,
   ...props
 }: ZamMapProps) {
   const { resolvedTheme } = useTheme();
@@ -38,19 +40,29 @@ export function ZamMap({
       minZoom={9}
       maxZoom={18}
       maxBounds={ZAMBOANGA.bounds}
-      attributionControl={{ compact: true }}
+      attributionControl={{
+        compact: true,
+        customAttribution: "Routes mapped by the ZamMove community",
+      }}
       className={cn("h-full w-full", className)}
       {...props}
     >
+      <BasemapPolish theme={resolvedTheme === "dark" ? "dark" : "light"} />
       {controls && (
-        <MapControls
-          position="bottom-right"
-          showZoom
-          showLocate
-          onLocate={onLocate}
-          // Bottom-right belongs to the sheet and the nav on a phone.
-          className="top-2 right-2 bottom-auto md:top-auto md:bottom-10"
-        />
+        <>
+          <MapControls
+            position="bottom-right"
+            showZoom
+            // Bottom-right belongs to the sheet and the nav on a phone.
+            className="top-2 right-2 bottom-auto md:top-auto md:bottom-10"
+          />
+          {/* Clear of the zoom group above it, and of the attribution below. */}
+          {extraControls && (
+            <div className="absolute top-[6rem] right-2 z-10 flex flex-col gap-1.5 md:top-auto md:bottom-[7.5rem]">
+              {extraControls}
+            </div>
+          )}
+        </>
       )}
       {children}
     </Map>
@@ -147,4 +159,124 @@ export function FollowPoint({
   }, [map, isLoaded, enabled, point, zoom]);
 
   return null;
+}
+
+/**
+ * Strips the basemap back to what this app is about, and tints what remains.
+ *
+ * Runs on every style load, because switching between the light and dark
+ * basemap replaces the whole layer list.
+ */
+function BasemapPolish({ theme }: { theme: "light" | "dark" }) {
+  const { map } = useMap();
+
+  useEffect(() => {
+    if (!map) return;
+    const tint = BASEMAP_TINT[theme];
+
+    const apply = () => {
+      const layers = map.getStyle()?.layers ?? [];
+      for (const layer of layers) {
+        if (DECLUTTER.some((pattern) => pattern.test(layer.id))) {
+          if (map.getLayer(layer.id)) map.removeLayer(layer.id);
+          continue;
+        }
+        // Paint properties differ by layer type, and a style can change under
+        // us mid-transition; a failure here must never take the map down.
+        try {
+          if (/water|sea|ocean/.test(layer.id)) {
+            if (layer.type === "fill") {
+              map.setPaintProperty(layer.id, "fill-color", tint.water);
+            } else if (layer.type === "line") {
+              map.setPaintProperty(layer.id, "line-color", tint.waterLine);
+            }
+          }
+        } catch {
+          /* layer went away between reading the style and painting it */
+        }
+      }
+    };
+
+    if (map.isStyleLoaded()) apply();
+    map.on("styledata", apply);
+    return () => {
+      map.off("styledata", apply);
+    };
+  }, [map, theme]);
+
+  return null;
+}
+
+/* --------------------------------------------------------------- viewport -- */
+
+export type MapViewportState = {
+  zoom: number;
+  bounds: LngLatBounds | null;
+};
+
+/**
+ * The map's current zoom and bounds, as a subscription.
+ *
+ * Every layer decides how much of itself to draw from this, so it has to be
+ * cheap: it listens for the end of a gesture rather than every frame, and only
+ * publishes a new snapshot when something actually moved. Reading it through
+ * useSyncExternalStore keeps the subscription out of an effect.
+ */
+export function useMapViewport(): MapViewportState {
+  const { map, isLoaded } = useMap();
+  const snapshot = useRef<MapViewportState>({ zoom: ZAMBOANGA.zoom, bounds: null });
+
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      if (!map) return () => {};
+      const publish = () => {
+        const zoom = map.getZoom();
+        const bounds = map.getBounds();
+        const previous = snapshot.current;
+        const before = previous.bounds;
+        const moved =
+          !before ||
+          Math.abs(previous.zoom - zoom) > 0.01 ||
+          Math.abs(before.getWest() - bounds.getWest()) > 1e-6 ||
+          Math.abs(before.getSouth() - bounds.getSouth()) > 1e-6 ||
+          Math.abs(before.getEast() - bounds.getEast()) > 1e-6 ||
+          Math.abs(before.getNorth() - bounds.getNorth()) > 1e-6;
+        if (!moved) return;
+        snapshot.current = { zoom, bounds };
+        onChange();
+      };
+      publish();
+      map.on("moveend", publish);
+      map.on("zoomend", publish);
+      return () => {
+        map.off("moveend", publish);
+        map.off("zoomend", publish);
+      };
+    },
+    [map],
+  );
+
+  const getSnapshot = useCallback(() => snapshot.current, []);
+  void isLoaded;
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+/** Is this point inside the current view, allowing a margin so a marker does
+ *  not pop in exactly at the edge? */
+export function inView(
+  bounds: LngLatBounds | null,
+  lon: number,
+  lat: number,
+  margin = 0.15,
+): boolean {
+  if (!bounds) return true;
+  const west = bounds.getWest();
+  const east = bounds.getEast();
+  const south = bounds.getSouth();
+  const north = bounds.getNorth();
+  const padX = (east - west) * margin;
+  const padY = (north - south) * margin;
+  return (
+    lon >= west - padX && lon <= east + padX && lat >= south - padY && lat <= north + padY
+  );
 }

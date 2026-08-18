@@ -12,6 +12,11 @@ import { ZAMBOANGA } from "@/lib/map-style";
 import { RouteLines, ItineraryLine, type RouteLine } from "@/components/map/route-lines";
 import { StopMarkers, PointMarker, type StopPin } from "@/components/map/stop-markers";
 import { VehicleMarkers, type LiveVehicle } from "@/components/map/vehicle-markers";
+import {
+  LocateControl,
+  UserLocationMarker,
+  useUserLocation,
+} from "@/components/map/user-location";
 import { useMapScene } from "./scene";
 import { detentPx } from "./sheet-panel";
 import type { LngLat } from "@/lib/geo";
@@ -24,6 +29,7 @@ export function SharedMap({
   onSelectStop?: (stop: StopPin) => void;
 }) {
   const { scene, setScene, focus, focusCoords, focusToken, sheetHeight } = useMapScene();
+  const location = useUserLocation();
 
   // On a phone the sheet covers the bottom of the map, so an itinerary framed
   // against the full viewport would sit half-hidden behind it.
@@ -72,7 +78,7 @@ export function SharedMap({
   }, [routeLines, focus, focusToken]);
 
   return (
-    <ZamMap onLocate={undefined}>
+    <ZamMap extraControls={<LocateControl location={location} />}>
       <RouteLines
         routes={routeLines}
         selected={scene.highlightRoutes}
@@ -125,6 +131,8 @@ export function SharedMap({
           onDragEnd={(coords) => setScene({ pendingPin: coords })}
         />
       )}
+
+      <UserLocationMarker fix={location.fix} settling={location.status === "locating"} />
 
       <MapClickTarget
         enabled={scene.pinMode}

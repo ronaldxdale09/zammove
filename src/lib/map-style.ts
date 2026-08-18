@@ -1,28 +1,42 @@
 /**
  * ZamMove basemap.
  *
- * Built on OpenStreetMap raster tiles — no API key, no vendor account, and the
- * same data the community can correct when Zamboanga's streets change.
+ * The map's job is to show routes, loading points and moving jeepneys. Anything
+ * competing with those is noise — and the standard OpenStreetMap raster tiles
+ * are full of it: every pharmacy, ATM, hotel and parking sign is painted into
+ * the image, where no amount of styling can remove it.
  *
- * The dark variant is the identical tile source with MapLibre's raster paint
- * properties pushed toward the strait at dusk, so a driver on a night shift is
- * not staring into a white screen.
+ * So the basemap is vector, drawn from the same OpenStreetMap data but rendered
+ * to a quiet, near-monochrome style. That leaves the roads, the water and the
+ * barangay names a commuter needs to orient, and gives the route colours the
+ * whole rest of the palette to themselves.
+ *
+ * Set NEXT_PUBLIC_TILE_URL to fall back to raster tiles from your own server.
  */
 import type { StyleSpecification } from "maplibre-gl";
 
-const TILE_URL =
-  process.env.NEXT_PUBLIC_TILE_URL ?? "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const RASTER_TILE_URL = process.env.NEXT_PUBLIC_TILE_URL;
 
 const ATTRIBUTION =
   '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors · routes mapped by the ZamMove community';
 
-function base(paint: Record<string, unknown>, background: string): StyleSpecification {
+/** Quiet vector renderings of OpenStreetMap. No account, no API key. */
+const VECTOR = {
+  light: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
+  dark: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+};
+
+function raster(
+  url: string,
+  paint: Record<string, unknown>,
+  background: string,
+): StyleSpecification {
   return {
     version: 8,
     sources: {
       osm: {
         type: "raster",
-        tiles: [TILE_URL],
+        tiles: [url],
         tileSize: 256,
         maxzoom: 19,
         attribution: ATTRIBUTION,
@@ -30,41 +44,65 @@ function base(paint: Record<string, unknown>, background: string): StyleSpecific
     },
     layers: [
       { id: "background", type: "background", paint: { "background-color": background } },
-      {
-        id: "osm",
-        type: "raster",
-        source: "osm",
-        paint: paint as never,
-      },
+      { id: "osm", type: "raster", source: "osm", paint: paint as never },
     ],
   };
 }
 
-/** Desaturated and lightened, so the coloured route lines stay the loudest thing. */
-export const lightStyle = base(
-  {
-    "raster-saturation": -0.45,
-    "raster-contrast": -0.08,
-    "raster-brightness-min": 0.12,
-    "raster-opacity": 0.92,
-  },
-  "#e8ecea",
-);
+export const lightStyle = RASTER_TILE_URL
+  ? raster(
+      RASTER_TILE_URL,
+      {
+        "raster-saturation": -0.55,
+        "raster-contrast": -0.1,
+        "raster-brightness-min": 0.12,
+        "raster-opacity": 0.9,
+      },
+      "#e8ecea",
+    )
+  : VECTOR.light;
 
-export const darkStyle = base(
-  {
-    "raster-saturation": -0.72,
-    "raster-brightness-min": 0.02,
-    "raster-brightness-max": 0.42,
-    "raster-contrast": 0.14,
-    "raster-hue-rotate": 176,
-    "raster-opacity": 0.85,
-  },
-  "#04191f",
-);
+export const darkStyle = RASTER_TILE_URL
+  ? raster(
+      RASTER_TILE_URL,
+      {
+        "raster-saturation": -0.72,
+        "raster-brightness-min": 0.02,
+        "raster-brightness-max": 0.42,
+        "raster-contrast": 0.14,
+        "raster-hue-rotate": 176,
+        "raster-opacity": 0.85,
+      },
+      "#04191f",
+    )
+  : VECTOR.dark;
 
 export const mapStyles = { light: lightStyle, dark: darkStyle };
 
+/**
+ * Layers to drop from the vector basemap once it loads.
+ *
+ * Points of interest, house numbers and building footprints are all detail this
+ * app never asks about, and at street zoom they crowd out the loading points.
+ * Road, water, park and place-name layers are kept — those are how someone
+ * recognises where they are.
+ */
+export const DECLUTTER = [/^poi/, /^place_of_worship/, /housenumber/, /^building/];
+
+/**
+ * The sea, tinted to the app.
+ *
+ * Only the water. The basemap draws its roads in white against a pale ground,
+ * so repainting the land erases the street network along with it — the ground
+ * has to stay darker than the roads drawn on it. Giving the strait its own
+ * colour is enough to make the map read as Zamboanga.
+ */
+export const BASEMAP_TINT = {
+  light: { water: "#cfe1e9", waterLine: "#bcd5df" },
+  dark: { water: "#07222c", waterLine: "#0b2c38" },
+} as const;
+
+/** Zamboanga City. */
 export const ZAMBOANGA = {
   center: [122.0757, 6.9105] as [number, number],
   zoom: 12.4,

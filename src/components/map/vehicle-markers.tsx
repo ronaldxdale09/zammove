@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MapMarker, MarkerContent, MarkerTooltip } from "@/components/ui/map";
 import { cumulativeKm, pointAtKm, type LngLat } from "@/lib/geo";
 import { JeepneyGlyph, BusGlyph } from "./jeepney-icon";
+import { inView, useMapViewport } from "./zam-map";
 import { cn } from "@/lib/utils";
 
 export type LiveVehicle = {
@@ -38,6 +39,15 @@ export type LiveVehicle = {
 /** A fix older than this is stale; stop extrapolating and let it sit. */
 const MAX_EXTRAPOLATION_MS = 12_000;
 const FRAME_MS = 90;
+
+/**
+ * Below this zoom a vehicle is a moving dot rather than a labelled plate.
+ *
+ * Forty plates over a city view is a wall of icons that hides the very network
+ * it is drawn on. The dots still move, so the map is still visibly alive; the
+ * detail arrives when you are close enough for it to mean something.
+ */
+const PLATE_FROM_ZOOM = 13.6;
 
 type Animated = LiveVehicle & { lngLat: LngLat; renderedHeading: number };
 
@@ -122,10 +132,17 @@ export function VehicleMarkers({
   highlightRoutes?: string[];
 }) {
   const animated = useAnimatedVehicles(vehicles, geometryByCode);
+  const { zoom, bounds } = useMapViewport();
+  const detailed = zoom >= PLATE_FROM_ZOOM;
+
+  // Nothing off-screen needs a DOM node.
+  const visible = animated.filter((vehicle) =>
+    inView(bounds, vehicle.lngLat[0], vehicle.lngLat[1]),
+  );
 
   return (
     <>
-      {animated.map((vehicle) => {
+      {visible.map((vehicle) => {
         const muted =
           !!highlightRoutes?.length && !highlightRoutes.includes(vehicle.routeCode);
         const Glyph = vehicle.vehicleType === "bus" ? BusGlyph : JeepneyGlyph;
@@ -139,7 +156,7 @@ export function VehicleMarkers({
             <MarkerContent
               className={cn(
                 "transition-opacity duration-300",
-                muted ? "opacity-25" : "opacity-100",
+                muted ? "opacity-20" : "opacity-100",
               )}
             >
               {/*
@@ -163,52 +180,65 @@ export function VehicleMarkers({
                       }
                     : undefined
                 }
-                className="focus-visible:ring-ring relative grid h-9 w-10 place-items-center rounded-lg focus-visible:ring-2 focus-visible:outline-none"
+                className={cn(
+                  "focus-visible:ring-ring relative grid place-items-center rounded-lg focus-visible:ring-2 focus-visible:outline-none",
+                  detailed ? "h-9 w-10" : "size-5",
+                )}
               >
-                {/* Heading pointer, outside the badge so it reads as direction. */}
-                <span
-                  className="absolute inset-0"
-                  style={{ transform: `rotate(${vehicle.renderedHeading}deg)` }}
-                >
+                {detailed ? (
+                  <>
+                    <span
+                      className="absolute inset-0"
+                      style={{ transform: `rotate(${vehicle.renderedHeading}deg)` }}
+                    >
+                      <span
+                        className="absolute top-[-3px] left-1/2 size-0 -translate-x-1/2"
+                        style={{
+                          borderLeft: "4px solid transparent",
+                          borderRight: "4px solid transparent",
+                          borderBottom: `6px solid ${vehicle.color}`,
+                        }}
+                      />
+                    </span>
+                    {/* A jeepney is a wide vehicle; the plate is shaped like one. */}
+                    <span
+                      className="ring-background grid h-5 w-7 place-items-center rounded-[5px] shadow-md ring-2"
+                      style={{ background: vehicle.color }}
+                    >
+                      <Glyph className="w-5 text-white" />
+                    </span>
+                    {vehicle.occupancy === "full" && (
+                      <span className="border-background absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 bg-[var(--band-1)]" />
+                    )}
+                  </>
+                ) : (
                   <span
-                    className="absolute top-[-3px] left-1/2 size-0 -translate-x-1/2"
-                    style={{
-                      borderLeft: "4px solid transparent",
-                      borderRight: "4px solid transparent",
-                      borderBottom: `6px solid ${vehicle.color}`,
-                    }}
+                    className="ring-background block size-2.5 rounded-full shadow-sm ring-2"
+                    style={{ background: vehicle.color }}
                   />
-                </span>
-                {/* A jeepney is a wide vehicle; the plate is shaped like one. */}
-                <span
-                  className="ring-background grid h-5 w-7 place-items-center rounded-[5px] shadow-md ring-2"
-                  style={{ background: vehicle.color }}
-                >
-                  <Glyph className="w-5 text-white" />
-                </span>
-                {vehicle.occupancy === "full" && (
-                  <span className="border-background absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 bg-[var(--band-1)]" />
                 )}
               </div>
             </MarkerContent>
 
-            <MarkerTooltip offset={16}>
-              <div className="bg-ink text-ink-foreground rounded-md px-2.5 py-1.5 text-xs shadow-lg">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className="signboard px-1.5 py-0.5 text-[10px] text-white"
-                    style={{ background: vehicle.color }}
-                  >
-                    {vehicle.routeCode}
-                  </span>
-                  <span className="font-semibold">Body {vehicle.bodyNumber}</span>
+            {detailed && (
+              <MarkerTooltip offset={16}>
+                <div className="bg-ink text-ink-foreground rounded-md px-2.5 py-1.5 text-xs shadow-lg">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="signboard px-1.5 py-0.5 text-[10px] text-white"
+                      style={{ background: vehicle.color }}
+                    >
+                      {vehicle.routeCode}
+                    </span>
+                    <span className="font-semibold">Body {vehicle.bodyNumber}</span>
+                  </div>
+                  <div className="mt-1 text-[11px] opacity-70">
+                    {OCCUPANCY_LABEL[vehicle.occupancy] ?? vehicle.occupancy} ·{" "}
+                    <span data-numeric>{Math.round(vehicle.speedKph)}</span> km/h
+                  </div>
                 </div>
-                <div className="mt-1 text-[11px] opacity-70">
-                  {OCCUPANCY_LABEL[vehicle.occupancy] ?? vehicle.occupancy} ·{" "}
-                  <span data-numeric>{Math.round(vehicle.speedKph)}</span> km/h
-                </div>
-              </div>
-            </MarkerTooltip>
+              </MarkerTooltip>
+            )}
           </MapMarker>
         );
       })}

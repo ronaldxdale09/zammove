@@ -34,11 +34,14 @@ const FLARE = 32;
  *
  * The two orientations want different things. On the phone bar the icons sit
  * above their labels, so a deep cradle passes behind both and reads as the line
- * carrying the tab. On the rail the icons are centred across the bar's width,
- * so a deep bulge would drive straight through them — there it stays a shallow
- * bow near the edge, clear of the icon.
+ * carrying the tab.
+ *
+ * The rail has no such room. Its labels run almost its full width, and a label
+ * is horizontal however the bar is turned — so a curve crossing the rail must
+ * cross the words. There the stroke keeps to a lane of its own down the edge
+ * and only bows within it.
  */
-const DEPTH = { horizontal: { ofTab: 0.62, ofBar: 0.72 }, vertical: { ofBar: 0.24 } };
+const DEPTH = { horizontal: { ofTab: 0.62, ofBar: 0.72 }, vertical: { ofBar: 0.15 } };
 /** Rule inset from the bar's edge — the line sits inside the bar, not on it. */
 const INSET = 7;
 /** How far the line runs past the bar in both directions before clipping. */
