@@ -1,0 +1,300 @@
+{
+  "_note": "Approximate anchor coordinates for Zamboanga City landmarks/barangays. Refined against OSM Nominatim and snapped to real roads by scripts/generate-routes.mjs. Community-verifiable inside the app.",
+  "anchors": {
+    "plaza-pershing": {
+      "name": "Plaza Pershing",
+      "query": "Plaza Pershing, Zamboanga City",
+      "lat": 6.9053,
+      "lon": 122.0757,
+      "kind": "landmark"
+    },
+    "city-hall": {
+      "name": "Zamboanga City Hall",
+      "query": "Zamboanga City Hall",
+      "lat": 6.9051,
+      "lon": 122.0748,
+      "kind": "landmark"
+    },
+    "fort-pilar": {
+      "name": "Fort Pilar",
+      "query": "Fort Pilar, Zamboanga City",
+      "lat": 6.9037,
+      "lon": 122.0812,
+      "kind": "landmark"
+    },
+    "paseo-del-mar": {
+      "name": "Paseo del Mar",
+      "query": "Paseo del Mar, Zamboanga City",
+      "lat": 6.9032,
+      "lon": 122.079,
+      "kind": "landmark"
+    },
+    "port-zamboanga": {
+      "name": "Port of Zamboanga",
+      "query": "Port of Zamboanga",
+      "lat": 6.902,
+      "lon": 122.0828,
+      "kind": "terminal"
+    },
+    "sevilla-terminal": {
+      "name": "Sevilla St. Jeep Terminal",
+      "query": "Sevilla Street, Zamboanga City",
+      "lat": 6.9083,
+      "lon": 122.0775,
+      "kind": "terminal"
+    },
+    "canelar": {
+      "name": "Canelar",
+      "query": "Canelar, Zamboanga City",
+      "lat": 6.911,
+      "lon": 122.074,
+      "kind": "barangay"
+    },
+    "mindpro": {
+      "name": "Mindpro Citimall",
+      "query": "Mindpro Citimall, Zamboanga City",
+      "lat": 6.9107,
+      "lon": 122.071,
+      "kind": "landmark"
+    },
+    "kcc-mall": {
+      "name": "KCC Mall de Zamboanga",
+      "query": "KCC Mall de Zamboanga",
+      "lat": 6.9126,
+      "lon": 122.0651,
+      "kind": "landmark"
+    },
+    "airport": {
+      "name": "Zamboanga International Airport",
+      "query": "Zamboanga International Airport",
+      "lat": 6.9224,
+      "lon": 122.0596,
+      "kind": "terminal"
+    },
+    "sta-maria": {
+      "name": "Sta. Maria",
+      "query": "Santa Maria, Zamboanga City",
+      "lat": 6.913,
+      "lon": 122.064,
+      "kind": "barangay"
+    },
+    "baliwasan": {
+      "name": "Baliwasan",
+      "query": "Baliwasan, Zamboanga City",
+      "lat": 6.9082,
+      "lon": 122.06,
+      "kind": "barangay"
+    },
+    "wmsu": {
+      "name": "Western Mindanao State University",
+      "query": "Western Mindanao State University",
+      "lat": 6.913,
+      "lon": 122.057,
+      "kind": "landmark"
+    },
+    "cabatangan": {
+      "name": "Cabatangan",
+      "query": "Cabatangan, Zamboanga City",
+      "lat": 6.925,
+      "lon": 122.048,
+      "kind": "barangay"
+    },
+    "pasonanca": {
+      "name": "Pasonanca Park",
+      "query": "Pasonanca Park, Zamboanga City",
+      "lat": 6.944,
+      "lon": 122.063,
+      "kind": "landmark"
+    },
+    "tumaga": {
+      "name": "Tumaga",
+      "query": "Tumaga, Zamboanga City",
+      "lat": 6.938,
+      "lon": 122.079,
+      "kind": "barangay"
+    },
+    "tetuan": {
+      "name": "Tetuan",
+      "query": "Tetuan, Zamboanga City",
+      "lat": 6.919,
+      "lon": 122.081,
+      "kind": "barangay"
+    },
+    "zcmc": {
+      "name": "Zamboanga City Medical Center",
+      "query": "Zamboanga City Medical Center",
+      "lat": 6.916,
+      "lon": 122.08,
+      "kind": "landmark",
+      "pin": true,
+      "pinReason": "OSM's best match for this name is a different facility ~8 km away; pinned to the Dr. Evangelio St. campus."
+    },
+    "uz": {
+      "name": "Universidad de Zamboanga",
+      "query": "Universidad de Zamboanga",
+      "lat": 6.911,
+      "lon": 122.068,
+      "kind": "landmark",
+      "pin": true,
+      "pinReason": "OSM's node is the downtown annex, which collides with Plaza Pershing; pinned to the Gov. Camins Ave main campus."
+    },
+    "ateneo": {
+      "name": "Ateneo de Zamboanga University",
+      "query": "Ateneo de Zamboanga University",
+      "lat": 6.907,
+      "lon": 122.076,
+      "kind": "landmark"
+    },
+    "guiwan": {
+      "name": "Guiwan",
+      "query": "Guiwan, Zamboanga City",
+      "lat": 6.927,
+      "lon": 122.096,
+      "kind": "barangay"
+    },
+    "divisoria": {
+      "name": "Divisoria Integrated Bus Terminal",
+      "query": "Integrated Bus Terminal, Divisoria, Zamboanga City",
+      "lat": 6.931,
+      "lon": 122.085,
+      "kind": "terminal"
+    },
+    "putik": {
+      "name": "Putik",
+      "query": "Putik, Zamboanga City",
+      "lat": 6.933,
+      "lon": 122.09,
+      "kind": "barangay"
+    },
+    "tugbungan": {
+      "name": "Tugbungan",
+      "query": "Tugbungan, Zamboanga City",
+      "lat": 6.92,
+      "lon": 122.09,
+      "kind": "barangay"
+    },
+    "san-roque": {
+      "name": "San Roque",
+      "query": "San Roque, Zamboanga City",
+      "lat": 6.923,
+      "lon": 122.087,
+      "kind": "barangay",
+      "pin": true,
+      "pinReason": "OSM's single place node for this barangay sits several km from its actual corridor; pinned pending community verification in-app."
+    },
+    "lunzuran": {
+      "name": "Lunzuran",
+      "query": "Lunzuran, Zamboanga City",
+      "lat": 6.933,
+      "lon": 122.1,
+      "kind": "barangay"
+    },
+    "boalan": {
+      "name": "Boalan",
+      "query": "Boalan, Zamboanga City",
+      "lat": 6.936,
+      "lon": 122.103,
+      "kind": "barangay"
+    },
+    "culianan": {
+      "name": "Culianan",
+      "query": "Culianan, Zamboanga City",
+      "lat": 6.945,
+      "lon": 122.117,
+      "kind": "barangay"
+    },
+    "mercedes": {
+      "name": "Mercedes",
+      "query": "Mercedes, Zamboanga City",
+      "lat": 6.939,
+      "lon": 122.125,
+      "kind": "barangay"
+    },
+    "talon-talon": {
+      "name": "Talon-Talon",
+      "query": "Talon-Talon, Zamboanga City",
+      "lat": 6.913,
+      "lon": 122.11,
+      "kind": "barangay"
+    },
+    "pasobolong": {
+      "name": "Pasobolong",
+      "query": "Pasobolong, Zamboanga City",
+      "lat": 6.945,
+      "lon": 122.095,
+      "kind": "barangay"
+    },
+    "campo-islam": {
+      "name": "Campo Islam",
+      "query": "Campo Islam, Zamboanga City",
+      "lat": 6.902,
+      "lon": 122.086,
+      "kind": "barangay",
+      "pin": true,
+      "pinReason": "OSM's single place node for this barangay sits several km from its actual corridor; pinned pending community verification in-app."
+    },
+    "rio-hondo": {
+      "name": "Rio Hondo",
+      "query": "Rio Hondo, Zamboanga City",
+      "lat": 6.9,
+      "lon": 122.088,
+      "kind": "barangay"
+    },
+    "sta-catalina": {
+      "name": "Sta. Catalina",
+      "query": "Santa Catalina, Zamboanga City",
+      "lat": 6.915,
+      "lon": 122.088,
+      "kind": "barangay"
+    },
+    "ayala": {
+      "name": "Ayala",
+      "query": "Ayala, Zamboanga City",
+      "lat": 6.965,
+      "lon": 121.9477,
+      "kind": "barangay"
+    },
+    "sinunuc": {
+      "name": "Sinunuc",
+      "query": "Sinunuc, Zamboanga City",
+      "lat": 6.884,
+      "lon": 121.987,
+      "kind": "barangay"
+    },
+    "recodo": {
+      "name": "Recodo",
+      "query": "Recodo, Zamboanga City",
+      "lat": 6.9544,
+      "lon": 121.9598,
+      "kind": "barangay"
+    },
+    "labuan": {
+      "name": "Labuan",
+      "query": "Labuan, Zamboanga City",
+      "lat": 7.0918,
+      "lon": 121.9024,
+      "kind": "barangay"
+    },
+    "maasin": {
+      "name": "Maasin",
+      "query": "Maasin, Zamboanga City",
+      "lat": 6.96,
+      "lon": 122.035,
+      "kind": "barangay"
+    },
+    "sangali": {
+      "name": "Sangali",
+      "query": "Sangali, Zamboanga City",
+      "lat": 7.035,
+      "lon": 122.21,
+      "kind": "barangay"
+    },
+    "curuan": {
+      "name": "Curuan",
+      "query": "Curuan, Zamboanga City",
+      "lat": 7.1413,
+      "lon": 122.2326,
+      "kind": "barangay"
+    }
+  }
+}

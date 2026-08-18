@@ -1,0 +1,288 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ==========================================================================
+   ZamMove — "Vinta / Strait"
+
+   Zamboanga's vinta sail is not a gradient. It is a stack of hard-edged,
+   unequal bands of saturated colour above a deep marine strait. That stack is
+   this product's structural device: it colours routes, it draws itineraries,
+   and it edges every surface. Everything around it stays quiet.
+   ========================================================================== */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-instrument-sans);
+  --font-display: var(--font-archivo);
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --font-heading: var(--font-archivo);
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* The sail. Six bands, used for route identity and data series alike. */
+  --color-band-1: var(--band-1);
+  --color-band-2: var(--band-2);
+  --color-band-3: var(--band-3);
+  --color-band-4: var(--band-4);
+  --color-band-5: var(--band-5);
+  --color-band-6: var(--band-6);
+
+  /* The strait. */
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-line: var(--ink-line);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-live: var(--live);
+  --color-sun: var(--sun);
+
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.35);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --shadow-plate: 0 1px 0 0 rgb(7 42 51 / 0.08), 0 6px 20px -8px rgb(7 42 51 / 0.28);
+  --shadow-sheet: 0 -1px 0 0 rgb(7 42 51 / 0.06), 0 -16px 48px -20px rgb(7 42 51 / 0.35);
+}
+
+:root {
+  --radius: 0.875rem;
+
+  /* Vinta bands — constant across themes; a route's colour is its identity. */
+  --band-1: #e0322b; /* red    */
+  --band-2: #f2731f; /* flame  */
+  --band-3: #ffc324; /* sun    */
+  --band-4: #17a06b; /* leaf   */
+  --band-5: #1487c9; /* tide   */
+  --band-6: #6c3fa8; /* violet */
+
+  --ink: #072a33;
+  --ink-soft: #0d3d49;
+  --ink-line: #17505e;
+  --ink-foreground: #eaf2f1;
+  --sun: #ffc324;
+  --live: #0e8a5a;
+
+  /* Light — salt-washed, faintly green. Legible in Zamboanga noon sun. */
+  --background: #f1f4f2;
+  --foreground: #072a33;
+  --card: #ffffff;
+  --card-foreground: #072a33;
+  --popover: #ffffff;
+  --popover-foreground: #072a33;
+  --primary: #c4441c;
+  --primary-foreground: #fff6f1;
+  --secondary: #e2e9e6;
+  --secondary-foreground: #0d3d49;
+  --muted: #e6ebe9;
+  --muted-foreground: #55716f;
+  --accent: #ffc324;
+  --accent-foreground: #072a33;
+  --destructive: #c02622;
+  --border: #d6dedb;
+  --input: #d6dedb;
+  --ring: #c4441c;
+
+  --chart-1: #e0322b;
+  --chart-2: #f2731f;
+  --chart-3: #ffc324;
+  --chart-4: #17a06b;
+  --chart-5: #1487c9;
+
+  /* Dashboard series. Two measures, one axis: vehicles the city puts on the
+     road, and trips commuters asked for. Validated for colour-vision
+     deficiency against the light chart surface. */
+  --series-supply: #c4441c;
+  --series-demand: #1487c9;
+  --status-good: #0e8a5a;
+  --status-warn: #d98a00;
+  --status-critical: #c4441c;
+
+  --sidebar: #072a33;
+  --sidebar-foreground: #eaf2f1;
+  --sidebar-primary: #ffc324;
+  --sidebar-primary-foreground: #072a33;
+  --sidebar-accent: #0d3d49;
+  --sidebar-accent-foreground: #eaf2f1;
+  --sidebar-border: #17505e;
+  --sidebar-ring: #ffc324;
+}
+
+.dark {
+  --background: #04191f;
+  --foreground: #e8f0ef;
+  --card: #08252d;
+  --card-foreground: #e8f0ef;
+  --popover: #08252d;
+  --popover-foreground: #e8f0ef;
+  --primary: #f2731f;
+  --primary-foreground: #14100c;
+  --secondary: #0f3540;
+  --secondary-foreground: #e8f0ef;
+  --muted: #0f3540;
+  --muted-foreground: #8fa9a9;
+  --accent: #ffc324;
+  --accent-foreground: #14100c;
+  --destructive: #f05a52;
+  --border: #17414d;
+  --input: #1b4a58;
+  --ring: #f2731f;
+
+  --ink: #08252d;
+  --ink-soft: #0f3540;
+  --ink-line: #1b4a58;
+  --live: #2fc98d;
+
+  /* Re-stepped for the dark chart surface, not flipped. */
+  --series-supply: #dc6a24;
+  --series-demand: #2295d2;
+  --status-good: #2fc98d;
+  --status-warn: #f0ab2e;
+  --status-critical: #f05a52;
+
+  --sidebar: #04191f;
+  --sidebar-foreground: #e8f0ef;
+  --sidebar-primary: #ffc324;
+  --sidebar-primary-foreground: #14100c;
+  --sidebar-accent: #0f3540;
+  --sidebar-accent-foreground: #e8f0ef;
+  --sidebar-border: #17414d;
+  --sidebar-ring: #ffc324;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground;
+    /* The app owns its own scrolling regions; the shell itself never scrolls. */
+    overscroll-behavior-y: none;
+  }
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  }
+  /* Numbers that change every few seconds must not reflow. */
+  time, [data-numeric] {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+}
+
+@layer components {
+  /* -- Signature: the sail edge -------------------------------------------
+     Six unequal bands. Unequal on purpose — a real vinta's stripes are never
+     the same width. Used as the top edge of every shell surface. */
+  .vinta-edge {
+    display: flex;
+    height: 4px;
+    width: 100%;
+    flex-shrink: 0;
+  }
+  .vinta-edge > i {
+    display: block;
+    height: 100%;
+  }
+
+  /* -- Jeepney signboard --------------------------------------------------
+     Route codes are set the way they are painted on a windshield board:
+     wide, heavy, tight, on a solid plate. */
+  .signboard {
+    font-family: var(--font-display), sans-serif;
+    font-weight: 800;
+    font-stretch: 118%;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    text-transform: uppercase;
+    border-radius: 4px;
+    line-height: 1;
+  }
+
+  .display-wide {
+    font-family: var(--font-display), sans-serif;
+    font-stretch: 112%;
+    letter-spacing: -0.025em;
+    font-weight: 700;
+  }
+
+  /* Chavacano eyebrow — small caps label above a section title. */
+  .eyebrow {
+    font-family: var(--font-display), sans-serif;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    font-stretch: 108%;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+}
+
+@layer utilities {
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+  .h-dvh-safe { height: calc(100dvh - env(safe-area-inset-bottom, 0px)); }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+}
+
+/* MapLibre chrome, restyled to match the app rather than the library. */
+@layer base {
+  .maplibregl-popup-content {
+    @apply bg-transparent! p-0! shadow-none! rounded-none!;
+  }
+  .maplibregl-popup-tip { @apply hidden!; }
+  .maplibregl-ctrl-attrib {
+    @apply bg-background/85! text-muted-foreground! border-border! rounded-md! border! shadow-none! text-[10px]!;
+    backdrop-filter: blur(6px);
+  }
+  .maplibregl-ctrl-attrib a { @apply text-muted-foreground!; }
+  .maplibregl-ctrl-attrib a:hover { @apply text-foreground!; }
+  .maplibregl-ctrl-attrib-button { @apply bg-transparent! dark:invert; }
+  .maplibregl-canvas:focus { outline: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
