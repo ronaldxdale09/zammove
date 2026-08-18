@@ -82,12 +82,17 @@ export const mapStyles = { light: lightStyle, dark: darkStyle };
 /**
  * Layers to drop from the vector basemap once it loads.
  *
- * Points of interest, house numbers and building footprints are all detail this
- * app never asks about, and at street zoom they crowd out the loading points.
- * Road, water, park and place-name layers are kept — those are how someone
- * recognises where they are.
+ * Almost nothing, in the end. This basemap is already spare — its only points
+ * of interest are parks, attractions and stadiums, all of which are landmarks
+ * worth keeping, and its building footprints are what give a street its shape.
+ * Stripping those left the map so empty you could not tell one block from
+ * another. House numbers are the one thing genuinely in the way.
+ *
+ * The landmarks a commuter actually steers by — the malls, the campuses, the
+ * hospital, the fort — come from ZamMove's own network instead, where they are
+ * already named and already tied to the routes that serve them.
  */
-export const DECLUTTER = [/^poi/, /^place_of_worship/, /housenumber/, /^building/];
+export const DECLUTTER = [/housenumber/];
 
 /**
  * The sea, tinted to the app.

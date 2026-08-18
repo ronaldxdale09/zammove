@@ -35,6 +35,9 @@ const MIN_ZOOM: Record<StopPin["kind"], number> = {
  *  view wants to read as a network, not as a field of icons. */
 const GLYPH_FROM_ZOOM = 13.9;
 
+/** Where there is room to name the landmarks as well as the terminals. */
+const LANDMARK_LABEL_ZOOM = 14.4;
+
 export function StopMarkers({
   stops,
   onSelect,
@@ -70,8 +73,14 @@ export function StopMarkers({
       {visible.map((stop) => {
         const selected = selectedId === stop._id;
         const proposed = stop.status === "proposed";
+        // Terminals carry the network; the LGU-designated points are the malls,
+        // campuses and landmarks people navigate by. Both are worth naming once
+        // there is room. Roadside stops stay anonymous — there are far too many.
         const labelled =
-          showLabels && (selected || (zoom >= GLYPH_FROM_ZOOM && stop.kind === "terminal"));
+          showLabels &&
+          (selected ||
+            (zoom >= GLYPH_FROM_ZOOM && stop.kind === "terminal") ||
+            (zoom >= LANDMARK_LABEL_ZOOM && stop.kind === "official"));
 
         return (
           <MapMarker
@@ -80,6 +89,9 @@ export function StopMarkers({
             latitude={stop.lat}
             onClick={onSelect ? () => onSelect(stop) : undefined}
           >
+            {/* The label has to live inside MarkerContent: that is the only
+                part mapcn portals into the marker's own element. As a sibling
+                it renders into the map container instead and is never seen. */}
             <MarkerContent className={cn("transition-transform", selected && "scale-115")}>
               <StopGlyph
                 kind={stop.kind}
@@ -87,19 +99,18 @@ export function StopMarkers({
                 selected={selected}
                 detailed={detailed || selected}
               />
+              {labelled && (
+                <MarkerLabel
+                  position="top"
+                  className={cn(
+                    "bg-background/85 text-foreground rounded px-1.5 py-0.5 text-[10px] font-semibold shadow-sm backdrop-blur-sm",
+                    selected && "text-primary",
+                  )}
+                >
+                  {stop.name}
+                </MarkerLabel>
+              )}
             </MarkerContent>
-
-            {labelled && (
-              <MarkerLabel
-                position="top"
-                className={cn(
-                  "bg-background/90 rounded px-1 py-0.5 text-[10px] font-semibold shadow-sm backdrop-blur-sm",
-                  selected && "text-primary",
-                )}
-              >
-                {stop.name}
-              </MarkerLabel>
-            )}
           </MapMarker>
         );
       })}
@@ -218,12 +229,12 @@ export function PointMarker({
             <span className="bg-accent border-ink block size-5 rounded-full border-2 shadow-lg" />
           </span>
         )}
+        {label && (
+          <MarkerLabel className="bg-ink text-ink-foreground rounded px-1.5 py-0.5 text-[10px] font-semibold shadow">
+            {label}
+          </MarkerLabel>
+        )}
       </MarkerContent>
-      {label && (
-        <MarkerLabel className="bg-ink text-ink-foreground rounded px-1.5 py-0.5 text-[10px] font-semibold shadow">
-          {label}
-        </MarkerLabel>
-      )}
     </MapMarker>
   );
 }

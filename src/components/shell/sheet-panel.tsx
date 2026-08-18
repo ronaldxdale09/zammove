@@ -121,7 +121,7 @@ export function SheetPanel({
         "bg-card border-border pointer-events-auto fixed inset-x-0 bottom-(--nav-total) z-30 flex flex-col rounded-t-2xl border-t",
         "shadow-[0_-1px_0_0_rgb(7_42_51/0.06),0_-16px_36px_-18px_rgb(7_42_51/0.3)]",
         // Desktop: a rail on the left, full height, no dragging.
-        "md:static md:inset-auto md:h-full md:w-[26rem] md:shrink-0 md:rounded-none md:border-t-0 md:border-r md:shadow-none lg:w-[29rem]",
+        "md:static md:inset-auto md:h-full md:w-[22rem] md:shrink-0 md:rounded-none md:border-t-0 md:border-r md:shadow-none lg:w-[25rem]",
         "h-(--sheet-h) md:h-full",
         !dragging && "transition-[height] duration-300 ease-out",
         className,

@@ -241,7 +241,7 @@ export function NavRail() {
   const [columnRef, size] = useElementSize<HTMLDivElement>();
 
   return (
-    <nav className="hidden h-full shrink-0 py-4 pl-4 md:block" aria-label="Main">
+    <nav className="hidden h-full shrink-0 py-4 pr-3 pl-4 md:block" aria-label="Main">
       <div className="border-border bg-card flex w-[5.25rem] flex-col items-center rounded-[2rem] border py-5 shadow-[0_2px_4px_-2px_rgb(7_42_51/0.1),0_12px_28px_-14px_rgb(7_42_51/0.3)]">
         <Link
           href="/"

@@ -5,6 +5,7 @@
  * should show through the scene context; this renders that description.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { ZamMap, FitBounds, MapClickTarget } from "@/components/map/zam-map";
@@ -30,6 +31,7 @@ export function SharedMap({
 }) {
   const { scene, setScene, focus, focusCoords, focusToken, sheetHeight } = useMapScene();
   const location = useUserLocation();
+  const pathname = usePathname();
 
   // On a phone the sheet covers the bottom of the map, so an itinerary framed
   // against the full viewport would sit half-hidden behind it.
@@ -70,12 +72,21 @@ export function SharedMap({
 
   // Frame the city proper on first load, so the map fills whatever viewport it
   // has instead of sitting at one fixed zoom that only suits a phone.
+  //
+  // A route's own screen frames itself, and gets its data before this does —
+  // the geometry query behind this is the heavier of the two. The focus token
+  // is not enough to settle that race, because this effect can still be holding
+  // the value from the render before that screen's focus committed. So the
+  // screen that has a view of its own is named outright.
+  const framesItself = pathname.startsWith("/routes/");
   const framedOnce = useRef(false);
   useEffect(() => {
-    if (framedOnce.current || focusToken !== 0 || !routeLines.length) return;
+    if (framedOnce.current || framesItself || focusToken !== 0 || !routeLines.length) {
+      return;
+    }
     framedOnce.current = true;
     focus(ZAMBOANGA.cityProper);
-  }, [routeLines, focus, focusToken]);
+  }, [routeLines, focus, focusToken, framesItself]);
 
   return (
     <ZamMap extraControls={<LocateControl location={location} />}>
