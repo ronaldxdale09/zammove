@@ -92,8 +92,14 @@ function ItemContent({
  * is translated by one tab width per index. Sliding a transform is smooth and
  * cheap; morphing a path between shapes is neither.
  */
-/** How far in from each end the line fades up to full strength. */
-const FADE_PX = 14;
+/** How far in from each end the line fades up to full strength. Short, because
+ *  the outermost cradles start only a few pixels in. */
+const FADE_PX = 8;
+
+/** Height of one tab on the desktop rail. The rail is slim and long: it has the
+ *  whole side of the screen to work with, and width it does not need only
+ *  crowds the panel beside it. */
+const RAIL_TAB = 88;
 
 function Trace({
   index,
@@ -232,8 +238,8 @@ export function NavRail() {
   const [columnRef, size] = useElementSize<HTMLDivElement>();
 
   return (
-    <nav className="hidden h-full shrink-0 py-3 pl-3 md:block" aria-label="Main">
-      <div className="border-border bg-card flex w-[5.75rem] flex-col items-center rounded-[2rem] border py-3 shadow-[0_2px_4px_-2px_rgb(7_42_51/0.1),0_12px_28px_-14px_rgb(7_42_51/0.3)]">
+    <nav className="hidden h-full shrink-0 py-4 pl-4 md:block" aria-label="Main">
+      <div className="border-border bg-card flex w-[5.25rem] flex-col items-center rounded-[2rem] border py-5 shadow-[0_2px_4px_-2px_rgb(7_42_51/0.1),0_12px_28px_-14px_rgb(7_42_51/0.3)]">
         <Link
           href="/"
           aria-label="ZamMove home"
@@ -246,13 +252,13 @@ export function NavRail() {
             arch stops reading as a stroke and becomes a bracket. */}
         <div
           ref={columnRef}
-          className="relative mt-3 w-full shrink-0"
-          style={{ height: ITEMS.length * 62 }}
+          className="relative mt-5 w-full shrink-0"
+          style={{ height: ITEMS.length * RAIL_TAB }}
         >
           <Trace index={index} size={size} vertical />
           {/* The stroke keeps the leftmost strip to itself; the items start
               clear of it so the line never runs through a label. */}
-          <ul className="relative z-10 grid h-full w-full grid-rows-4 pl-4">
+          <ul className="relative z-10 grid h-full w-full grid-rows-4 pl-3">
             {ITEMS.map((item) => {
               const active = item.match(pathname);
               return (

@@ -22,11 +22,16 @@ type TraceOptions = {
   flip?: boolean;
 };
 
-/** How much of a tab the cradle spans. Tight enough to hug the icon and its
- *  label, and to leave clear bar either side of it — a cradle that fills the
- *  whole tab reaches the ends of the bar, where there is no room left to fade
- *  the line out and the first tab comes out lopsided. */
-const ARCH = 0.34;
+/**
+ * How much of a tab the cradle spans.
+ *
+ * Wide enough to clear the label it is holding, narrow enough to leave bar
+ * either side — a cradle that fills its tab reaches the ends of the bar, where
+ * there is no room left to fade the line out and the first tab comes out
+ * lopsided. The phone bar needs the wider figure because its labels sit across
+ * the cradle's mouth; on the rail they sit along its length instead.
+ */
+const ARCH = { horizontal: 0.42, vertical: 0.34 };
 /** Radius of the cradle's shoulders. Generous, so the turn reads as a curve. */
 const SHOULDER = 17;
 /** How far the rule eases outward before it commits to the turn. The longer
@@ -35,16 +40,14 @@ const FLARE = 32;
 /**
  * How deep the cradle goes.
  *
- * The two orientations want different things. On the phone bar the icons sit
- * above their labels, so a deep cradle passes behind both and reads as the line
- * carrying the tab.
- *
- * The rail has no such room. Its labels run almost its full width, and a label
- * is horizontal however the bar is turned — so a curve crossing the rail must
- * cross the words. There the stroke keeps to a lane of its own down the edge
- * and only bows within it.
+ * Near enough the full bar in both orientations, because that is what makes the
+ * curve read as holding the tab rather than nudging it. The cradle's two long
+ * runs sit outside the tab — in the gaps between tabs — and only its far edge
+ * crosses, which is why it has to reach past the label rather than stop short
+ * of it. A cradle that stops halfway is the worst of both: it crosses the words
+ * and never gets around them.
  */
-const DEPTH = { horizontal: { ofTab: 0.62, ofBar: 0.72 }, vertical: { ofBar: 0.15 } };
+const DEPTH = { horizontal: { ofTab: 0.62, ofBar: 0.72 }, vertical: { ofBar: 0.84 } };
 /** Rule inset from the bar's edge — the line sits inside the bar, not on it. */
 const INSET = 7;
 /** How far the line runs past the bar in both directions before clipping. */
@@ -65,7 +68,7 @@ export function tracePath({
   const rise = Math.min(base - INSET, maxRise);
   const crest = base - rise; // the far side of the cradle
   const centre = column / 2;
-  const half = Math.min(column * ARCH, centre - 2);
+  const half = Math.min(column * (vertical ? ARCH.vertical : ARCH.horizontal), centre - 2);
   const flare = Math.min(FLARE, column * 0.42);
   // A shoulder bigger than the turn it is rounding just flattens the cradle.
   const shoulder = Math.min(SHOULDER, rise * 0.8, half * 0.6);
