@@ -113,7 +113,10 @@ function Trace({
   const span = vertical ? size.height : size.width;
   const depth = vertical ? size.width : size.height;
   const column = span / ITEMS.length;
-  const d = tracePath({ column, depth, vertical, flip: true });
+  // The rule always hugs the edge facing the map, and the cradle opens away
+  // from it — downward on the phone bar below the map, leftward on the rail
+  // beside it. In (u, v) terms those are opposite flips.
+  const d = tracePath({ column, depth, vertical, flip: !vertical });
   const id = useId().replace(/:/g, "");
   if (!d) return null;
 
@@ -256,9 +259,9 @@ export function NavRail() {
           style={{ height: ITEMS.length * RAIL_TAB }}
         >
           <Trace index={index} size={size} vertical />
-          {/* The stroke keeps the leftmost strip to itself; the items start
+          {/* The stroke keeps the rightmost strip to itself; the items stay
               clear of it so the line never runs through a label. */}
-          <ul className="relative z-10 grid h-full w-full grid-rows-4 pl-3">
+          <ul className="relative z-10 grid h-full w-full grid-rows-4 pr-3">
             {ITEMS.map((item) => {
               const active = item.match(pathname);
               return (
