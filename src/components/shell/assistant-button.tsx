@@ -10,38 +10,38 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Sparkles } from "lucide-react";
+import { MessageCircleQuestionMark } from "lucide-react";
 import { useMapScene } from "./scene";
 import { cn } from "@/lib/utils";
 
 export function AssistantButton() {
   const pathname = usePathname();
-  const { sheetHeight } = useMapScene();
+  const { setSheetHeight } = useMapScene();
 
-  // Nothing to offer while you are already there, and nothing to float over
-  // when the sheet has taken the whole screen.
+  // Nothing to offer while you are already there.
   if (pathname.startsWith("/assistant")) return null;
-  const hiddenOnPhone = sheetHeight === "full";
 
   return (
     <Link
       href="/assistant"
       aria-label="Ask ZamMove"
+      onClick={() => setSheetHeight("full")}
       className={cn(
-        "group bg-primary text-primary-foreground absolute z-20 flex items-center gap-2 rounded-full font-semibold",
+        "group bg-primary text-primary-foreground pointer-events-auto fixed z-[35] flex items-center gap-2 rounded-full font-semibold",
         "shadow-[0_2px_6px_-1px_rgb(7_42_51/0.25),0_10px_24px_-8px_rgb(7_42_51/0.45)]",
         "focus-visible:ring-primary focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
         "transition-transform active:scale-95",
-        // Phone: riding on the sheet's top edge, so it stays over the map
-        // however far the sheet is pulled up.
-        "right-4 bottom-[calc(var(--sheet-h)+var(--nav-total)+0.75rem)] py-3 pr-4 pl-3.5 text-sm",
+        // Phone: sit on the sheet's top edge, but never leave the screen —
+        // a full-height sheet used to push this above the viewport (and
+        // behind the sheet's stacking context, so it vanished).
+        "right-4 py-3 pr-4 pl-3.5 text-sm",
+        "bottom-[min(calc(100dvh_-_env(safe-area-inset-top,0px)_-_4.5rem),calc(var(--sheet-h)_+_var(--nav-total)_+_0.75rem))]",
         "transition-[bottom] duration-300 ease-out",
-        hiddenOnPhone && "pointer-events-none opacity-0 md:pointer-events-auto md:opacity-100",
         // Desktop: the sheet is a rail, so the map's own bottom-left is free.
         "md:right-auto md:bottom-6 md:left-6 md:transition-none",
       )}
     >
-      <Sparkles className="size-[1.15rem] shrink-0" strokeWidth={2.2} />
+      <MessageCircleQuestionMark className="size-[1.15rem] shrink-0" strokeWidth={2.2} />
       Ask
     </Link>
   );

@@ -3,11 +3,15 @@
  * scripts/generate-routes.mjs) into Convex, together with the demo accounts and
  * the simulated fleet used for live tracking.
  *
- *   npx convex run seed:run
- *   npx convex run seed:run '{"reset": true}'
+ * Internal by design. These reset the database and mint sessions, so they must
+ * never be reachable from a browser — the Convex CLI already holds deployment
+ * credentials, and that is the only door they need.
+ *
+ *   npx convex run internal.seed.run
+ *   npx convex run internal.seed.run '{"reset": true}'
  */
 import { v } from "convex/values";
-import { internalMutation, mutation } from "./_generated/server";
+import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import network from "../src/data/generated/network.json";
 import { hashPassword, hashToken, randomToken } from "./lib/auth";
@@ -29,7 +33,7 @@ const EXTRA_UNITS: Record<string, number> = {
   R02: 3, R03: 3, R04: 2, R05: 2, R01: 2, R12: 2, R13: 1, R08: 1, R11: 1, R06: 2,
 };
 
-export const run = mutation({
+export const run = internalMutation({
   args: { reset: v.optional(v.boolean()) },
   handler: async (ctx, { reset = false }): Promise<{ routes: number; stops: number; vehicles: number; accounts: number }> => {
     if (reset) await ctx.runMutation(internal.seed.wipe, {});
@@ -144,8 +148,13 @@ export const wipe = internalMutation({
   },
 });
 
-/** Issues a session for a demo account without going through the sign-in form. */
-export const demoToken = mutation({
+/**
+ * Issues a session for a demo account without going through the sign-in form.
+ *
+ * Internal only. As a public mutation this handed anyone a valid session for
+ * any account they could name — including whichever one holds the admin role.
+ */
+export const demoToken = internalMutation({
   args: { email: v.string() },
   handler: async (ctx, { email }) => {
     const user = await ctx.db

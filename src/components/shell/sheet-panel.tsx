@@ -121,6 +121,7 @@ export function SheetPanel({
   const closed = height === "closed";
   const dragging = liveHeight !== null;
   const label = navLabelFor(pathname);
+  const chat = pathname.startsWith("/assistant");
 
   return (
     <section
@@ -187,20 +188,24 @@ export function SheetPanel({
         <div
           ref={scrollRef}
           className={cn(
-            "no-scrollbar h-full overflow-y-auto overscroll-contain",
+            "no-scrollbar h-full",
+            // The assistant owns its own scroll so the composer can stay put.
+            chat ? "overflow-hidden" : "overflow-y-auto overscroll-contain",
             // Nothing to read in a 52px lip; don't let it flash past.
             closed && "invisible md:visible",
           )}
         >
           {children}
-          <div className="h-4 md:h-6" />
+          {!chat && <div className="h-4 md:h-6" />}
         </div>
 
         {/* A fade says the list continues; a hard cut reads as a bug. */}
-        <div
-          className="from-card pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t to-transparent"
-          aria-hidden
-        />
+        {!chat && (
+          <div
+            className="from-card pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t to-transparent"
+            aria-hidden
+          />
+        )}
       </div>
     </section>
   );

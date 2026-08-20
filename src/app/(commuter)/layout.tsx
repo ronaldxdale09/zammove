@@ -45,9 +45,9 @@ function Shell({ children }: { children: React.ReactNode }) {
 
       <main className="relative min-w-0 flex-1">
         <SharedMap onSelectVehicle={setVehicle} onSelectStop={setStop} />
-        <AssistantButton />
       </main>
 
+      <AssistantButton />
       <BottomNav />
 
       <VehicleSheet vehicle={vehicle} onClose={() => setVehicle(null)} />

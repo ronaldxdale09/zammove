@@ -15,7 +15,7 @@ import {
   useMemo,
   useSyncExternalStore,
 } from "react";
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery_experimental } from "convex/react";
 import { api } from "@convex/_generated/api";
 
 const TOKEN_KEY = "zammove.session";
@@ -77,7 +77,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => false,
   );
 
-  const user = useQuery(api.auth.me, restored ? { token } : "skip");
+  // Object-form query so a Convex "function not found" blip (empty registry
+  // during a push) becomes an error status instead of crashing RootLayout.
+  const session = useQuery_experimental({
+    query: api.auth.me,
+    args: restored ? { token } : "skip",
+  });
+  const user =
+    session.status === "success" ? ((session.data as SessionUser | null) ?? null) : null;
   const signInAction = useAction(api.auth.signIn);
   const signUpAction = useAction(api.auth.signUp);
   const signOutMutation = useMutation(api.auth.signOut);
@@ -92,8 +99,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AuthValue>(
     () => ({
       token,
-      user: (user as SessionUser | null | undefined) ?? null,
-      status: !restored || user === undefined ? "loading" : user ? "authenticated" : "anonymous",
+      user,
+      status:
+        !restored || session.status === "pending"
+          ? "loading"
+          : user
+            ? "authenticated"
+            : "anonymous",
       signIn: async (email, password) => {
         const { token: next } = await signInAction({ email, password });
         persist(next);
@@ -108,7 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (current) await signOutMutation({ token: current }).catch(() => {});
       },
     }),
-    [token, user, restored, persist, signInAction, signUpAction, signOutMutation],
+    [token, user, restored, session.status, persist, signInAction, signUpAction, signOutMutation],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
