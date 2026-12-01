@@ -11,7 +11,7 @@
  * Desktop: one header with the ribbon, the lockup and the tabs in a row.
  */
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useQuery } from "convex/react";
@@ -33,6 +33,20 @@ import { ZamMoveBrand } from "@/components/brand/vinta";
 import { useMapScene } from "./scene";
 import { useAuth } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
+
+const noop = () => () => {};
+
+/**
+ * The theme switch's state. The saved theme is only known in the browser, so
+ * the server render (and the first client render) assume light; reading it
+ * any earlier makes the two disagree and React throws the page away.
+ */
+function useThemeSwitch() {
+  const { resolvedTheme, setTheme } = useTheme();
+  const mounted = useSyncExternalStore(noop, () => true, () => false);
+  const dark = mounted && resolvedTheme === "dark";
+  return { dark, toggle: () => setTheme(resolvedTheme === "dark" ? "light" : "dark") };
+}
 
 const ITEMS = [
   { href: "/", label: "Home", icon: HomeIcon, match: (p: string) => p === "/" },
@@ -169,7 +183,7 @@ export function MobileHeader() {
 function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
   const { user } = useAuth();
-  const { resolvedTheme, setTheme } = useTheme();
+  const theme = useThemeSwitch();
 
   // Close on navigation and on Escape.
   useEffect(() => {
@@ -239,12 +253,12 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
           <button
             type="button"
             tabIndex={open ? 0 : -1}
-            onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+            onClick={theme.toggle}
             className="group hover:bg-muted focus-visible:ring-ring flex h-12 w-full items-center gap-3.5 rounded-xl px-3 text-[0.9375rem] font-semibold focus-visible:ring-2 focus-visible:outline-none"
           >
             <SunIcon size={22} className="text-primary hidden dark:block" />
             <MoonIcon size={22} className="text-primary block dark:hidden" />
-            {resolvedTheme === "dark" ? "Light mode" : "Dark mode"}
+            {theme.dark ? "Light mode" : "Dark mode"}
           </button>
         </div>
       </aside>
@@ -270,7 +284,7 @@ export function TopNav() {
   const pathname = usePathname();
   const pending = usePendingCount();
   const { user } = useAuth();
-  const { resolvedTheme, setTheme } = useTheme();
+  const theme = useThemeSwitch();
 
   const items =
     user?.role === "admin"
@@ -330,9 +344,9 @@ export function TopNav() {
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <button
           type="button"
-          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-          aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-          title={resolvedTheme === "dark" ? "Light map" : "Dark map"}
+          onClick={theme.toggle}
+          aria-label={theme.dark ? "Switch to light mode" : "Switch to dark mode"}
+          title={theme.dark ? "Light map" : "Dark map"}
           className="group text-foreground/75 hover:bg-muted hover:text-primary focus-visible:ring-ring grid size-11 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
           <SunIcon size={20} className="hidden dark:block" />

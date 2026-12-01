@@ -3,15 +3,24 @@
 /**
  * The map surface every ZamMove screen shares.
  *
- * Wraps mapcn's MapLibre component with the OpenStreetMap basemap, Zamboanga's
+ * Wraps mapcn's MapLibre component with the basemap (Google's roadmap, or
+ * OpenStreetMap when Google is unavailable), Zamboanga's
  * framing, and the small set of behaviours the app relies on: theme following,
  * bounds fitting, and click-to-pin.
  */
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { Map, MapControls, useMap, type MapProps } from "@/components/ui/map";
 import type { LngLatBounds } from "maplibre-gl";
 import { BASEMAP_TINT, DECLUTTER, mapStyles, ZAMBOANGA } from "@/lib/map-style";
+import {
+  googleConfigured,
+  googleFailedThisVisit,
+  googleStyle,
+  markGoogleFailed,
+  openSession,
+  type BasemapTheme,
+} from "@/lib/google-basemap";
 import { boundsOf, type LngLat } from "@/lib/geo";
 import { cn } from "@/lib/utils";
 
@@ -30,11 +39,24 @@ export function ZamMap({
   ...props
 }: ZamMapProps) {
   const { resolvedTheme } = useTheme();
+  const theme: BasemapTheme = resolvedTheme === "dark" ? "dark" : "light";
+  const basemap = useBasemap();
+
+  // Hold the map back for the moment it takes to decide on Google or
+  // OpenStreetMap, so it never paints one basemap and then swaps to the other.
+  if (!basemap.ready) {
+    return (
+      <div
+        aria-hidden
+        className={cn("h-full w-full bg-[#f7f7f5] dark:bg-[#1c2023]", className)}
+      />
+    );
+  }
 
   return (
     <Map
-      styles={mapStyles}
-      theme={resolvedTheme === "dark" ? "dark" : "light"}
+      styles={basemap.styles}
+      theme={theme}
       center={ZAMBOANGA.center}
       zoom={ZAMBOANGA.zoom}
       minZoom={9}
@@ -47,7 +69,19 @@ export function ZamMap({
       className={cn("h-full w-full", className)}
       {...props}
     >
-      <BasemapPolish theme={resolvedTheme === "dark" ? "dark" : "light"} />
+      <BasemapPolish theme={theme} />
+      {basemap.provider === "google" && (
+        <>
+          <GoogleWatchdog onFail={basemap.fallBack} />
+          {/* Google's tiles must carry Google's logo: colour on the light map, white on the dark. */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- fixed-size attribution mark */}
+          <img
+            src={theme === "dark" ? "/brand/google-logo.png" : "/brand/google-logo-color.png"}
+            alt="Google"
+            className="pointer-events-none absolute top-2.5 left-2.5 z-10 h-[1.1rem] w-auto select-none md:top-auto md:right-9 md:bottom-[0.4rem] md:left-auto"
+          />
+        </>
+      )}
       {controls && (
         <>
           <MapControls
@@ -67,6 +101,92 @@ export function ZamMap({
       {children}
     </Map>
   );
+}
+
+/* --------------------------------------------------------------- basemap -- */
+
+type Sessions = Partial<Record<BasemapTheme, string>>;
+
+/**
+ * Google's roadmap when it can be had, OpenStreetMap when it can't.
+ *
+ * A session cached on this device decides it instantly; otherwise the map
+ * waits up to three seconds for Google to open one before settling on
+ * OpenStreetMap.
+ */
+function useBasemap() {
+  const [state, setState] = useState<{ provider: "google" | "osm" | null; sessions: Sessions }>(
+    { provider: null, sessions: {} },
+  );
+
+  useEffect(() => {
+    let live = true;
+    void decideBasemap().then((next) => {
+      if (live) setState(next);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const fallBack = useCallback(() => {
+    markGoogleFailed();
+    setState({ provider: "osm", sessions: {} });
+  }, []);
+
+  const styles = useMemo(() => {
+    const { light, dark } = state.sessions;
+    if (state.provider !== "google" || !light || !dark) return mapStyles;
+    return { light: googleStyle(light, "light"), dark: googleStyle(dark, "dark") };
+  }, [state]);
+
+  return { ready: state.provider !== null, provider: state.provider, styles, fallBack };
+}
+
+async function decideBasemap(): Promise<{ provider: "google" | "osm"; sessions: Sessions }> {
+  if (!googleConfigured || googleFailedThisVisit()) return { provider: "osm", sessions: {} };
+  const [light, dark] = await Promise.all([openSession("light"), openSession("dark")]);
+  return light && dark
+    ? { provider: "google", sessions: { light, dark } }
+    : { provider: "osm", sessions: {} };
+}
+
+/**
+ * Falls back to OpenStreetMap when Google's tiles keep failing — a revoked or
+ * over-quota key, or a network that blocks Google — rather than leaving the
+ * commuter with a blank grey map under the routes.
+ */
+function GoogleWatchdog({ onFail }: { onFail: () => void }) {
+  const { map } = useMap();
+
+  useEffect(() => {
+    if (!map) return;
+    let failures = 0;
+    const isAbort = (reason: unknown) =>
+      (reason as { name?: string } | null)?.name === "AbortError";
+
+    const onError = (event: object) => {
+      const { sourceId, error } = event as { sourceId?: string; error?: unknown };
+      // A tile cancelled because the map moved on isn't a failure.
+      if (sourceId !== "google" || isAbort(error)) return;
+      failures += 1;
+      if (failures >= 4) onFail();
+    };
+    // MapLibre lets those cancellations escape as unhandled rejections; they
+    // are expected and harmless, so keep them out of the console.
+    const onRejection = (event: PromiseRejectionEvent) => {
+      if (isAbort(event.reason)) event.preventDefault();
+    };
+
+    map.on("error", onError);
+    window.addEventListener("unhandledrejection", onRejection);
+    return () => {
+      map.off("error", onError);
+      window.removeEventListener("unhandledrejection", onRejection);
+    };
+  }, [map, onFail]);
+
+  return null;
 }
 
 /**
