@@ -3,6 +3,28 @@
 import { cn } from "@/lib/utils";
 import { OCCUPANCY } from "@/lib/format";
 
+/** Choose dark ink or white text so every route badge clears WCAG AA contrast. */
+export function contrastInkFor(color: string): string {
+  const hex = color.trim();
+  const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex);
+  if (!match) return "#ffffff";
+  let raw = match[1];
+  if (raw.length === 3) {
+    raw = raw
+      .split("")
+      .map((c) => c + c)
+      .join("");
+  }
+  const r = parseInt(raw.slice(0, 2), 16) / 255;
+  const g = parseInt(raw.slice(2, 4), 16) / 255;
+  const b = parseInt(raw.slice(4, 6), 16) / 255;
+  const linear = [r, g, b].map((v) =>
+    v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
+  );
+  const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  return luminance > 0.36 ? "#1f1a1b" : "#ffffff";
+}
+
 /** A route code set the way it is painted on a jeepney's windshield board. */
 export function RouteBadge({
   code,
@@ -18,13 +40,13 @@ export function RouteBadge({
   return (
     <span
       className={cn(
-        "signboard inline-flex shrink-0 items-center justify-center text-white",
-        size === "sm" && "min-w-8 px-1.5 py-0.5 text-[10px]",
+        "signboard inline-flex shrink-0 items-center justify-center",
+        size === "sm" && "min-w-8 px-1.5 py-[3px] text-[11px]",
         size === "md" && "min-w-10 px-2 py-1 text-xs",
         size === "lg" && "min-w-14 px-2.5 py-1.5 text-base",
         className,
       )}
-      style={{ background: color }}
+      style={{ background: color, color: contrastInkFor(color) }}
     >
       {code}
     </span>
@@ -39,7 +61,7 @@ export function LiveDot({ className, label }: { className?: string; label?: stri
         <span className="bg-live absolute inline-flex size-full animate-ping rounded-full opacity-60" />
         <span className="bg-live relative inline-flex size-2 rounded-full" />
       </span>
-      {label && <span className="text-live text-[11px] font-semibold">{label}</span>}
+      {label && <span className="text-live text-xs font-semibold">{label}</span>}
     </span>
   );
 }
@@ -47,7 +69,7 @@ export function LiveDot({ className, label }: { className?: string; label?: stri
 export function OccupancyPill({ occupancy }: { occupancy: string }) {
   const entry = OCCUPANCY[occupancy as keyof typeof OCCUPANCY] ?? OCCUPANCY.seats;
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium">
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium">
       <span className="size-2 rounded-full" style={{ background: entry.tone }} />
       {entry.label}
     </span>
@@ -72,7 +94,7 @@ export function Stat({
       <p className="display-wide text-[1.0625rem] leading-none" data-numeric>
         {value}
       </p>
-      {hint && <p className="text-muted-foreground mt-1 truncate text-[11px]">{hint}</p>}
+      {hint && <p className="text-muted-foreground mt-1 truncate text-xs">{hint}</p>}
     </div>
   );
 }

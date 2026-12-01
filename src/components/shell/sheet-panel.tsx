@@ -20,27 +20,51 @@ import type { SheetHeight } from "./scene";
 /** The lip left behind when the sheet is put away, in pixels. */
 export const CLOSED_PX = 52;
 
-/** Fractions of the viewport the open detents occupy. */
+/** Fractions of the space between the phone header and the tab bar. The sheet
+ *  sits on `--nav-total`, so a fraction of `100dvh` overshoots the screen on a
+ *  phone and the handle + title clip away. `page` fills that space entirely. */
 const OPEN_FRACTION: Record<Exclude<SheetHeight, "closed">, number> = {
   peek: 0.26,
   half: 0.56,
   full: 0.92,
+  page: 1,
 };
 
+/** The heights you can drag between. `page` is set by screens, not dragged to. */
 export const ORDER: SheetHeight[] = ["closed", "peek", "half", "full"];
+
+const AVAILABLE = "calc(100dvh - var(--nav-total) - var(--mhead-total))";
+
+/** Pixel height of the phone chrome — tab bar plus header, with their insets. */
+export function navTotalPx(): number {
+  if (typeof document === "undefined") return 148;
+  const probe = document.createElement("div");
+  probe.style.cssText =
+    "position:absolute;visibility:hidden;pointer-events:none;height:calc(var(--nav-total) + var(--mhead-total))";
+  document.body.appendChild(probe);
+  const px = probe.offsetHeight || 148;
+  probe.remove();
+  return px;
+}
 
 /** The detent as a CSS length, so anything floating above the sheet can sit on
  *  its top edge without measuring it. */
 export function detentCss(height: SheetHeight): string {
   return height === "closed"
     ? `${CLOSED_PX}px`
-    : `${OPEN_FRACTION[height] * 100}dvh`;
+    : `calc(${AVAILABLE} * ${OPEN_FRACTION[height]})`;
 }
 
 /** How tall a detent is right now. Shared with the map, which has to know how
  *  much of itself the sheet is covering before it frames anything. */
 export function detentPx(height: SheetHeight, viewportHeight: number): number {
-  return height === "closed" ? CLOSED_PX : OPEN_FRACTION[height] * viewportHeight;
+  if (height === "closed") return CLOSED_PX;
+  return OPEN_FRACTION[height] * Math.max(0, viewportHeight - navTotalPx());
+}
+
+/** Scroll the panel back to the top — for screens that swap views in place. */
+export function scrollPanelToTop() {
+  document.querySelector("[data-panel-scroll]")?.scrollTo({ top: 0 });
 }
 
 export function SheetPanel({
@@ -86,7 +110,10 @@ export function SheetPanel({
     if (!drag.current) return;
     const next = drag.current.startHeight - (event.clientY - drag.current.startY);
     setLiveHeight(
-      Math.max(CLOSED_PX, Math.min(next, OPEN_FRACTION.full * window.innerHeight)),
+      Math.max(
+        CLOSED_PX,
+        Math.min(next, OPEN_FRACTION.full * Math.max(0, window.innerHeight - navTotalPx())),
+      ),
     );
   };
 
@@ -97,7 +124,7 @@ export function SheetPanel({
   };
 
   const step = (direction: 1 | -1) => {
-    const index = ORDER.indexOf(height);
+    const index = ORDER.indexOf(height === "page" ? "full" : height);
     const next = ORDER[Math.max(0, Math.min(ORDER.length - 1, index + direction))];
     onHeightChange(next);
   };
@@ -119,6 +146,7 @@ export function SheetPanel({
   }, [height]);
 
   const closed = height === "closed";
+  const page = height === "page";
   const dragging = liveHeight !== null;
   const label = navLabelFor(pathname);
   const chat = pathname.startsWith("/assistant");
@@ -127,11 +155,16 @@ export function SheetPanel({
     <section
       ref={panelRef}
       className={cn(
-        "bg-card border-border pointer-events-auto fixed inset-x-0 bottom-(--nav-total) z-30 flex flex-col rounded-t-2xl border-t",
-        "shadow-[0_-1px_0_0_rgb(7_42_51/0.06),0_-16px_36px_-18px_rgb(7_42_51/0.3)]",
-        // Desktop: a rail on the left, full height, no dragging.
-        "md:static md:inset-auto md:h-full md:w-[22rem] md:shrink-0 md:rounded-none md:border-t-0 md:border-r md:shadow-none lg:w-[25rem]",
-        "h-(--sheet-h) md:h-full",
+        "bg-card border-border pointer-events-auto fixed inset-x-0 bottom-(--nav-total) z-30 flex flex-col",
+        // A full-screen page on the phone is the screen itself, not a sheet.
+        page
+          ? "max-md:bg-background"
+          : "rounded-t-2xl border-t shadow-[0_-1px_0_0_rgb(92_15_35/0.06),0_-16px_36px_-18px_rgb(92_15_35/0.3)]",
+        // Desktop: a raised card on the left, full height, no dragging.
+        "md:static md:inset-auto md:h-full md:w-[23rem] md:shrink-0 md:overflow-hidden md:rounded-[1.25rem] md:border md:shadow-(--shadow-card) lg:w-[25rem]",
+        "h-(--sheet-h) max-h-[calc(100dvh_-_var(--nav-total)_-_var(--mhead-total))] md:h-full md:max-h-none",
+        // The assistant's cards need the room.
+        pathname.startsWith("/assistant") && "lg:w-[30rem] xl:w-[32rem]",
         !dragging && "transition-[height] duration-300 ease-out",
         className,
       )}
@@ -144,7 +177,7 @@ export function SheetPanel({
     >
       {/* Grab rail — phone only. Drag it, or use the button to put the sheet
           away and bring it back. */}
-      <div className="relative flex h-13 shrink-0 items-center md:hidden">
+      <div className={cn("relative flex h-13 shrink-0 items-center md:hidden", page && "hidden")}>
         <button
           type="button"
           aria-label={closed ? "Open panel" : `Resize panel (currently ${height})`}
@@ -184,52 +217,37 @@ export function SheetPanel({
         </button>
       </div>
 
-      <div className="relative min-h-0 flex-1">
+      <div className="group/panel relative min-h-0 flex-1">
         <div
           ref={scrollRef}
+          data-panel-scroll
           className={cn(
-            "no-scrollbar h-full",
-            // The assistant owns its own scroll so the composer can stay put.
-            chat ? "overflow-hidden" : "overflow-y-auto overscroll-contain",
-            // Nothing to read in a 52px lip; don't let it flash past.
+            "no-scrollbar md:panel-scrollbar",
+            chat
+              ? // A definite box. Any Next.js wrapper is forced to fill it so
+                // the thread can be given a real pixel height and scroll.
+                "absolute inset-0 overflow-hidden [&>*]:h-full [&>*]:min-h-0"
+              : "h-full overflow-y-auto overscroll-contain",
             closed && "invisible md:visible",
           )}
         >
           {children}
-          {!chat && <div className="h-4 md:h-6" />}
+          {/* Screens that run art to the bottom edge mark it with data-bleed;
+              they need neither the spacer nor the fade. */}
+          {!chat && <div className="h-4 md:h-6 group-has-[[data-bleed]]/panel:hidden" />}
         </div>
 
         {/* A fade says the list continues; a hard cut reads as a bug. */}
         {!chat && (
           <div
-            className="from-card pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t to-transparent"
+            className={cn(
+              "from-card pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t to-transparent group-has-[[data-bleed]]/panel:hidden",
+              page && "max-md:from-background",
+            )}
             aria-hidden
           />
         )}
       </div>
     </section>
-  );
-}
-
-/** Desktop rail styling for the panel's own header block. */
-export function PanelHeader({
-  eyebrow,
-  title,
-  action,
-  className,
-}: {
-  eyebrow?: string;
-  title: React.ReactNode;
-  action?: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <header className={cn("flex items-start justify-between gap-3 px-5 pt-1 pb-3", className)}>
-      <div className="min-w-0">
-        {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
-        <h1 className="display-wide truncate text-[1.375rem] leading-tight">{title}</h1>
-      </div>
-      {action}
-    </header>
   );
 }

@@ -8,6 +8,7 @@
  * points, then every roadside spot. Pins still awaiting community confirmation
  * are drawn as outlines — visible, clearly not yet part of the network.
  */
+import { SwapIcon as ArrowRightLeft } from "@/components/icons/animated-icons";
 import { MapMarker, MarkerContent, MarkerLabel } from "@/components/ui/map";
 import { LoadingBayGlyph, TerminalGlyph } from "./jeepney-icon";
 import { inView, useMapViewport } from "./zam-map";
@@ -193,7 +194,7 @@ function StopGlyph({
   );
 }
 
-/** A single emphasised point: origin, destination, or a pin being placed. */
+/** A single emphasised point: origin, destination, transfer interchange, or pin. */
 export function PointMarker({
   lat,
   lon,
@@ -204,7 +205,7 @@ export function PointMarker({
 }: {
   lat: number;
   lon: number;
-  variant: "origin" | "destination" | "pin";
+  variant: "origin" | "destination" | "transfer" | "pin";
   label?: string;
   draggable?: boolean;
   onDragEnd?: (coords: { lat: number; lon: number }) => void;
@@ -224,13 +225,25 @@ export function PointMarker({
             <span className="bg-ink border-background block size-5 rounded-full border-2 shadow-md" />
             <span className="bg-accent absolute top-1/2 left-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full" />
           </span>
+        ) : variant === "transfer" ? (
+          <span className="border-ink bg-card text-ink grid size-6 place-items-center rounded-full border-2 shadow-md">
+            <ArrowRightLeft className="size-3" strokeWidth={2.5} />
+          </span>
         ) : (
           <span className="relative block -translate-y-1/2">
             <span className="bg-accent border-ink block size-5 rounded-full border-2 shadow-lg" />
           </span>
         )}
         {label && (
-          <MarkerLabel className="bg-ink text-ink-foreground rounded px-1.5 py-0.5 text-[10px] font-semibold shadow">
+          <MarkerLabel
+            position={variant === "transfer" ? "bottom" : "top"}
+            className={cn(
+              "rounded-md px-2 py-0.5 text-[11px] font-semibold shadow-md",
+              variant === "transfer"
+                ? "bg-card text-foreground border-border mt-1.5 border"
+                : "bg-ink text-ink-foreground mb-1.5",
+            )}
+          >
             {label}
           </MarkerLabel>
         )}

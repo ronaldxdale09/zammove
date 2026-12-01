@@ -3,261 +3,482 @@
 /**
  * "Where do I ride?"
  *
- * Two fields and an answer. Everything else on this screen exists to make the
- * answer trustworthy: the loading point by name, the fare, and — when a unit is
- * broadcasting — how many minutes until it reaches you.
+ * Two fields and an immediate answer. Selecting both origin and destination
+ * plans automatically, collapses header clutter, and expands step-by-step
+ * directions inline inside the chosen itinerary so commuters never have to
+ * hunt below the fold.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
-import { ArrowUpDown, Search, Loader2 } from "lucide-react";
+import Image from "next/image";
+import { EventLabel } from "@/components/brand/event-label";
+import Link from "next/link";
+import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  ChatIcon,
+  ChevronRightIcon,
+  JeepneyIcon,
+  MapIcon,
+  PinIcon,
+  RoutesIcon,
+  SearchIcon,
+  SwapIcon,
+} from "@/components/icons/animated-icons";
+import { RouteGuide } from "@/components/commuter/route-guide";
+import {
+  DetailPortal,
+  useDetailColumn,
+  usePhone,
+} from "@/components/shell/detail-slot";
+import { scrollPanelToTop } from "@/components/shell/sheet-panel";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PlaceSearch, type Place } from "@/components/commuter/place-search";
 import {
   ItineraryCard,
-  ItinerarySteps,
   type Plan,
+  type PlanLeg,
 } from "@/components/commuter/itinerary-card";
 import { EmptyState, LiveDot } from "@/components/commuter/bits";
-import { ZamMoveLogo } from "@/components/brand/vinta";
-import { useMapScene } from "@/components/shell/scene";
+import { useMapScene, type ScenePlace } from "@/components/shell/scene";
 import type { LngLat } from "@/lib/geo";
+import { cn } from "@/lib/utils";
 
 export default function RidePage() {
   const [from, setFrom] = useState<Place | null>(null);
   const [to, setTo] = useState<Place | null>(null);
-  const [submitted, setSubmitted] = useState<{ from: Place; to: Place } | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
 
-  const { setScene, resetScene, focus, setSheetHeight } = useMapScene();
+  const { setScene, resetScene, focus, setSheetHeight, setHeader } =
+    useMapScene();
+  const detailColumn = useDetailColumn();
+  const phone = usePhone();
+  /** Phone only: the chosen trip opened as its own Route Details screen. */
+  const [detailOpen, setDetailOpen] = useState(false);
+  const fromWrap = useRef<HTMLDivElement>(null);
+  const toWrap = useRef<HTMLDivElement>(null);
   const recordSearch = useMutation(api.trips.recordSearch);
-  const stats = useQuery(api.network.networkStats, {});
+  const lastLoggedKey = useRef<string | null>(null);
+
+  const hasTrip = !!from && !!to;
 
   const result = useQuery(
     api.planner.plan,
-    submitted
+    hasTrip
       ? {
-          fromLat: submitted.from.lat,
-          fromLon: submitted.from.lon,
-          fromName: submitted.from.name,
-          toLat: submitted.to.lat,
-          toLon: submitted.to.lon,
-          toName: submitted.to.name,
+          fromLat: from.lat,
+          fromLon: from.lon,
+          fromName: from.name,
+          toLat: to.lat,
+          toLon: to.lon,
+          toName: to.name,
         }
       : "skip",
   );
 
-  const plans = (result?.itineraries ?? []) as Plan[];
-  /* Derived, not stored: a stale choice from a previous search simply falls
-     back to the best plan rather than needing an effect to clear it. */
+  const plans = useMemo(() => (result?.itineraries ?? []) as Plan[], [result]);
+  /* Derived, not stored: a stale choice from a previous search falls back to
+     the best plan without needing an effect to clear it. */
   const selected = plans.find((p) => p.id === chosen) ?? plans[0] ?? null;
 
-  /* Log what people asked for, including the trips we couldn't serve. */
+  /* Log each unique search once, including trips we couldn't serve. */
   useEffect(() => {
-    if (!submitted || !result) return;
+    if (!hasTrip || !result) return;
+    const key = `${from.lat.toFixed(5)},${from.lon.toFixed(5)}->${to.lat.toFixed(5)},${to.lon.toFixed(5)}`;
+    if (lastLoggedKey.current === key) return;
+    lastLoggedKey.current = key;
     void recordSearch({
-      fromName: submitted.from.name,
-      toName: submitted.to.name,
-      fromLat: submitted.from.lat,
-      fromLon: submitted.from.lon,
-      toLat: submitted.to.lat,
-      toLon: submitted.to.lon,
+      fromName: from.name,
+      toName: to.name,
+      fromLat: from.lat,
+      fromLon: from.lon,
+      toLat: to.lat,
+      toLon: to.lon,
       suggestedRoutes: result.itineraries[0]?.routeCodes ?? [],
     });
-  }, [submitted, result, recordSearch]);
+  }, [hasTrip, from, to, result, recordSearch]);
 
-  /* Paint the chosen itinerary onto the shared map. */
+  /* Paint the chosen itinerary (including transfer points & route badges) onto the map. */
   useEffect(() => {
-    if (!submitted || !selected) return;
+    if (!hasTrip || !selected) return;
 
     const legs = selected.legs.map((leg, i) => ({
       id: `leg-${i}`,
       path: leg.path as LngLat[],
-      color: leg.type === "ride" ? leg.color : "#55716f",
+      color: leg.type === "ride" ? leg.color : "#6f6265",
       walking: leg.type === "walk",
+      routeCode: leg.type === "ride" ? leg.routeCode : undefined,
+    }));
+
+    const rides = selected.legs.filter(
+      (leg): leg is Extract<PlanLeg, { type: "ride" }> => leg.type === "ride",
+    );
+    const transfers: ScenePlace[] = rides.slice(1).map((ride) => ({
+      lat: ride.boardStop.lat,
+      lon: ride.boardStop.lon,
+      name: ride.boardStop.name,
     }));
 
     setScene({
       legs,
       dimRoutes: true,
       highlightRoutes: selected.routeCodes,
-      origin: { ...submitted.from, name: submitted.from.name },
-      destination: { ...submitted.to, name: submitted.to.name },
+      origin: { lat: from.lat, lon: from.lon, name: from.name },
+      destination: { lat: to.lat, lon: to.lon, name: to.name },
+      transfers,
       stopFilter: selected.routeCodes,
     });
     focus(legs.flatMap((leg) => leg.path));
-  }, [submitted, selected, setScene, focus]);
+  }, [hasTrip, from, to, selected, setScene, focus]);
 
   useEffect(() => {
-    if (!submitted) resetScene();
-  }, [submitted, resetScene]);
+    if (!hasTrip) {
+      lastLoggedKey.current = null;
+      resetScene();
+    }
+  }, [hasTrip, resetScene]);
 
-  const canSearch = !!from && !!to;
-  const loading = !!submitted && result === undefined;
+  // Leaving Home takes the planned trip's pins off the shared map with it.
+  useEffect(() => () => resetScene(), [resetScene]);
+
+  const loading = hasTrip && result === undefined;
 
   const swap = () => {
     setFrom(to);
     setTo(from);
-    if (submitted) setSubmitted(to && from ? { from: to, to: from } : null);
+    setChosen(null);
   };
 
-  const search = () => {
-    if (!from || !to) return;
-    setSubmitted({ from, to });
+  const reset = () => {
+    setFrom(null);
+    setTo(null);
     setChosen(null);
-    setSheetHeight("half");
+    setDetailOpen(false);
   };
+
+  /* Planning runs as soon as both ends are set; the button takes you to
+     whichever end is still missing. */
+  const findRoute = () => {
+    const target = !from ? fromWrap.current : !to ? toWrap.current : null;
+    target?.querySelector("input")?.focus();
+  };
+
+  /* -- phone: the chosen trip as its own Route Details screen ----------- */
+  const showDetail = phone && detailOpen && hasTrip && !!selected;
+
+  useEffect(() => {
+    if (!showDetail) return;
+    setHeader({
+      title: "Route Details",
+      onBack: () => {
+        setDetailOpen(false);
+        setSheetHeight("page");
+        requestAnimationFrame(scrollPanelToTop);
+      },
+    });
+    return () => setHeader(null);
+  }, [showDetail, setHeader, setSheetHeight]);
+
+  const trackOnMap = () => {
+    if (!selected) return;
+    setSheetHeight("half");
+    scrollPanelToTop();
+    // Frame the trip once the sheet has settled, so it lands above it.
+    const coords = selected.legs.flatMap((leg) => leg.path as LngLat[]);
+    window.setTimeout(() => focus(coords), 340);
+  };
+
+  if (showDetail && selected && from && to) {
+    return (
+      <div className="pb-4">
+        <RouteGuide
+          plan={selected}
+          fromName={from.name}
+          toName={to.name}
+          onTrackOnMap={trackOnMap}
+        />
+      </div>
+    );
+  }
 
   return (
-    <div className="px-5 pb-6">
-      <header className="flex items-center justify-between pt-1 pb-4 md:pt-3">
-        <div>
-          <p className="eyebrow">Bien buenas · Zamboanga City</p>
-          <h1 className="display-wide mt-1 text-[1.5rem] leading-none">
-            Donde tu anda?
-          </h1>
-          <p className="text-muted-foreground mt-1 text-sm">Where are you headed?</p>
+    <div
+      className={cn("flex min-h-full flex-col px-4 md:px-6", hasTrip && "pb-6")}
+    >
+      <EventLabel className="mt-4 self-center md:mt-5" />
+      <header
+        className={cn(
+          "flex items-center justify-between gap-2 transition-all",
+          hasTrip ? "pt-3 pb-3" : "pt-4 pb-4 md:pb-5",
+        )}
+      >
+        <div className="group flex min-w-0 items-center gap-3">
+          <RoutesIcon
+            size={hasTrip ? 26 : 34}
+            strokeWidth={2.2}
+            className="text-primary shrink-0 max-md:hidden"
+          />
+          <div className="min-w-0">
+            <h1
+              className={cn(
+                "section-title",
+                hasTrip ? "text-xl" : "text-[1.75rem] md:text-[2rem]",
+              )}
+            >
+              Plan Your Trip
+            </h1>
+            {!hasTrip && (
+              <p className="text-muted-foreground mt-1 text-sm">
+                Donde tu anda? Where are you headed?
+              </p>
+            )}
+          </div>
         </div>
-        <ZamMoveLogo compact className="text-foreground md:hidden" />
+
+        {hasTrip ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={reset}
+            className="text-muted-foreground hover:text-primary h-8 px-2 text-xs"
+          >
+            <RotateCcw className="size-3.5" /> Clear
+          </Button>
+        ) : null}
       </header>
 
-      {/* -- the two questions ------------------------------------------- */}
-      <div className="relative space-y-3">
-        <PlaceSearch
-          label="From"
-          tone="origin"
-          value={from}
-          onChange={setFrom}
-          placeholder="KCC Mall, Tetuan, my location…"
-        />
-        <PlaceSearch
-          label="To"
-          tone="destination"
-          value={to}
-          onChange={setTo}
-          placeholder="Pasonanca, Divisoria, WMSU…"
-        />
+      {/* -- From / To: two raised cards, the swap sitting on their seam ------ */}
+      <div className="relative space-y-2.5">
+        <div
+          ref={fromWrap}
+          className="bg-card border-border focus-within:border-primary/40 focus-within:ring-primary/10 flex items-center gap-3 rounded-2xl border py-3 pr-2 pl-4 shadow-(--shadow-card) transition focus-within:ring-4"
+        >
+          <PinIcon
+            size={24}
+            strokeWidth={2.2}
+            className="text-pin-origin shrink-0"
+          />
+          <div className="min-w-0 flex-1">
+            <span className="text-muted-foreground block text-[0.8125rem] leading-none font-medium">
+              From
+            </span>
+            <PlaceSearch
+              label="From"
+              tone="origin"
+              embedded
+              allowLocation
+              value={from}
+              onChange={(place) => {
+                setFrom(place);
+                setChosen(null);
+              }}
+              placeholder="KCC Mall, Tetuan…"
+            />
+          </div>
+        </div>
 
-        <Button
+        <div
+          ref={toWrap}
+          className="bg-card border-border focus-within:border-primary/40 focus-within:ring-primary/10 flex items-center gap-3 rounded-2xl border py-3 pr-2 pl-4 shadow-(--shadow-card) transition focus-within:ring-4"
+        >
+          <PinIcon
+            size={24}
+            strokeWidth={2.2}
+            className="text-pin-destination shrink-0"
+          />
+          <div className="min-w-0 flex-1 pr-10">
+            <span className="text-muted-foreground block text-[0.8125rem] leading-none font-medium">
+              To
+            </span>
+            <PlaceSearch
+              label="To"
+              tone="destination"
+              embedded
+              allowLocation={false}
+              value={to}
+              onChange={(place) => {
+                setTo(place);
+                setChosen(null);
+              }}
+              placeholder="Pasonanca, WMSU…"
+            />
+          </div>
+        </div>
+
+        <button
           type="button"
-          variant="outline"
-          size="icon"
           aria-label="Swap origin and destination"
+          title="Swap origin and destination"
           onClick={swap}
           disabled={!from && !to}
-          className="bg-card absolute top-1/2 right-2 z-20 size-8 -translate-y-1/2 rounded-full shadow-sm"
+          className="group bg-card border-border text-primary hover:bg-maroon-soft focus-visible:ring-ring absolute top-1/2 right-4 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full border shadow-(--shadow-card) transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-60"
         >
-          <ArrowUpDown className="size-3.5" />
-        </Button>
+          <SwapIcon size={20} strokeWidth={2.4} />
+        </button>
       </div>
 
-      <Button
-        type="button"
-        onClick={search}
-        disabled={!canSearch || loading}
-        className="mt-4 h-12 w-full rounded-xl text-base font-semibold"
-      >
-        {loading ? (
-          <>
-            <Loader2 className="size-4 animate-spin" /> Finding your jeepney…
-          </>
-        ) : (
-          <>
-            <Search className="size-4" /> Find my jeepney
-          </>
-        )}
-      </Button>
+      {!hasTrip && (
+        <button
+          type="button"
+          onClick={findRoute}
+          className="group bg-primary text-primary-foreground hover:bg-maroon-deep focus-visible:ring-ring mt-4 flex h-14 w-full items-center justify-center gap-3 rounded-xl text-lg font-bold shadow-[0_8px_20px_-10px_rgb(92_15_35/0.7)] transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none dark:hover:bg-primary/85"
+        >
+          <SearchIcon size={22} strokeWidth={2.4} />
+          Find Jeepney Route
+        </button>
+      )}
 
       {/* -- results ------------------------------------------------------ */}
-      {submitted && (
-        <section className="mt-6" aria-live="polite">
+      {hasTrip && (
+        <section className="mt-5" aria-live="polite">
           {loading && (
-            <p className="text-muted-foreground text-sm">Checking every route…</p>
+            <div className="space-y-2.5" aria-label="Finding routes">
+              <Skeleton className="h-3.5 w-28" />
+              <Skeleton className="h-36 w-full rounded-xl" />
+              <Skeleton className="h-24 w-full rounded-xl" />
+              <Skeleton className="h-24 w-full rounded-xl" />
+            </div>
           )}
 
           {result?.note && (
-            <EmptyState title="No jeepney goes there yet">{result.note}</EmptyState>
+            <EmptyState title="No jeepney goes there yet">
+              {result.note}
+            </EmptyState>
           )}
 
           {plans.length > 0 && (
             <>
-              <div className="mb-2 flex items-baseline justify-between">
-                <h2 className="eyebrow">
-                  {plans.length} {plans.length === 1 ? "way" : "ways"} to get there
+              <div className="mb-2.5 flex items-center justify-between">
+                <h2 className="section-title text-lg">
+                  {plans.length} {plans.length === 1 ? "way" : "ways"} to get
+                  there
                 </h2>
                 {plans.some((p) => p.live) && <LiveDot label="Live arrivals" />}
               </div>
 
-              <div className="space-y-2">
-                {plans.map((plan, i) => (
-                  <ItineraryCard
-                    key={plan.id}
-                    plan={plan}
-                    rank={i}
-                    selected={plan.id === selected?.id}
-                    onSelect={() => {
-                      setChosen(plan.id);
-                      setSheetHeight("half");
-                    }}
-                  />
-                ))}
+              <div className="space-y-2.5">
+                {plans.map((plan, i) => {
+                  const isSelected = plan.id === selected?.id;
+                  return (
+                    <ItineraryCard
+                      key={plan.id}
+                      plan={plan}
+                      rank={i}
+                      selected={isSelected}
+                      // With the route guide beside the map, the list only
+                      // has to say which one is chosen.
+                      expanded={isSelected && !detailColumn && !phone}
+                      onSelect={() => {
+                        setChosen(plan.id);
+                        if (phone) {
+                          setDetailOpen(true);
+                          requestAnimationFrame(scrollPanelToTop);
+                        }
+                      }}
+                    />
+                  );
+                })}
               </div>
-
-              {selected && (
-                <div className="border-border mt-6 border-t pt-5">
-                  <h2 className="eyebrow mb-3">Step by step</h2>
-                  <ItinerarySteps plan={selected} />
-                </div>
-              )}
             </>
           )}
-        </section>
-      )}
 
-      {/* -- idle state: what this network actually is --------------------- */}
-      {!submitted && (
-        <section className="mt-7">
-          <h2 className="eyebrow mb-2">The network today</h2>
-          <p className="text-muted-foreground text-sm leading-relaxed">
-            {stats ? (
-              <>
-                <span className="text-foreground font-semibold" data-numeric>
-                  {stats.routes}
-                </span>{" "}
-                jeepney routes,{" "}
-                <span className="text-foreground font-semibold" data-numeric>
-                  {stats.km} km
-                </span>{" "}
-                of corridor and{" "}
-                <span className="text-foreground font-semibold" data-numeric>
-                  {stats.stops}
-                </span>{" "}
-                loading points across Zamboanga — mapped from OpenStreetMap and
-                corrected by the people who ride them.
-                {stats.liveVehicles > 0 && (
-                  <>
-                    {" "}
-                    <span className="text-live font-semibold" data-numeric>
-                      {stats.liveVehicles}
-                    </span>{" "}
-                    units are broadcasting right now.
-                  </>
-                )}
-              </>
-            ) : (
-              "Loading the network…"
-            )}
-          </p>
-          {stats && stats.proposedStops > 0 && (
-            <p className="text-muted-foreground mt-3 text-sm">
-              <span className="text-foreground font-semibold" data-numeric>
-                {stats.proposedStops}
-              </span>{" "}
-              pinned stops are waiting for someone to confirm them.
-            </p>
+          {selected && from && to && (
+            <DetailPortal>
+              <RouteGuide
+                plan={selected}
+                fromName={from.name}
+                toName={to.name}
+              />
+            </DetailPortal>
           )}
         </section>
       )}
+
+      {/* -- idle: quick access ------------------------------------------- */}
+      {!hasTrip && (
+        <>
+          <hr className="border-border my-6" />
+          <section>
+            <h2 className="section-title text-[1.5rem]">Quick Access</h2>
+            <ul className="mt-3 grid grid-cols-3 gap-2.5 md:grid-cols-1">
+              <QuickLink
+                href="/map"
+                icon={<MapIcon size={26} strokeWidth={1.9} />}
+              >
+                View Map
+              </QuickLink>
+              <QuickLink
+                href="/routes"
+                icon={<JeepneyIcon size={26} strokeWidth={1.9} />}
+              >
+                All Routes
+              </QuickLink>
+              <QuickLink
+                href="/assistant"
+                icon={<ChatIcon size={26} strokeWidth={1.9} />}
+              >
+                Ask Assistant
+              </QuickLink>
+            </ul>
+            <p className="mt-4 flex items-center justify-center gap-1.5 text-[0.6875rem] font-semibold tracking-[0.18em] uppercase">
+              <span className="text-muted-foreground">By :</span>
+              <span className="text-primary font-extrabold">Team Aetherio</span>
+            </p>
+          </section>
+
+          {/* The city the network serves — a landmark, not a stock map. */}
+          {/* Painted into the foot of the sidebar: it runs edge to edge and
+              sits on the bottom, so the panel ends in the city rather than in
+              a card. Its cream ground is the panel's own colour. */}
+          <div data-bleed className="relative -mx-4 mt-auto shrink-0 md:-mx-6">
+            <figure className="pointer-events-none relative aspect-[5/4] opacity-20 select-none">
+              <Image
+                src="/brand/city-hall-banner.png"
+                alt="Illustration of Zamboanga City Hall's stone tower and red-tiled roof"
+                fill
+                sizes="(min-width: 768px) 25rem, 100vw"
+                className="object-cover object-[18%_100%]"
+              />
+            </figure>
+          </div>
+        </>
+      )}
     </div>
+  );
+}
+
+function QuickLink({
+  href,
+  icon,
+  children,
+  onNavigate,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+  onNavigate?: () => void;
+}) {
+  return (
+    <li>
+      <Link
+        href={href}
+        onClick={onNavigate}
+        className={cn(
+          "group bg-secondary/80 hover:bg-maroon-soft focus-visible:ring-ring flex items-center rounded-xl font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+          // Phone: a square tile, icon over label. Desktop: a row with a chevron.
+          "max-md:bg-card max-md:border-border h-[5.5rem] flex-col justify-center gap-2 px-2 text-center text-[0.8125rem] max-md:border max-md:shadow-(--shadow-card)",
+          "md:h-14 md:flex-row md:justify-start md:gap-4 md:px-5 md:text-left md:text-[1.0625rem]",
+        )}
+      >
+        <span className="text-primary shrink-0">{icon}</span>
+        <span className="md:flex-1">{children}</span>
+        <ChevronRightIcon
+          size={20}
+          className="text-foreground/70 hidden md:block"
+        />
+      </Link>
+    </li>
   );
 }

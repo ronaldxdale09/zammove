@@ -7,6 +7,7 @@
  * vehicles the city put on the road, and trips commuters asked for. The gap
  * between the two lines is the whole point of the screen.
  */
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 export const SERIES = {
@@ -41,6 +42,7 @@ export function HourlyBars({
 }: {
   hours: { start: number; trips: number; searches: number }[];
 }) {
+  const [selectedStart, setSelectedStart] = useState<number | null>(null);
   const max = Math.max(1, ...hours.flatMap((h) => [h.trips, h.searches]));
 
   return (
@@ -50,30 +52,46 @@ export function HourlyBars({
         role="img"
         aria-label={`Trips run and trips requested, by hour. Peak ${max}.`}
       >
-        {hours.map((hour) => (
-          <div
-            key={hour.start}
-            className="group relative flex h-full flex-1 items-end justify-center gap-[2px]"
-          >
-            {/* 2px surface gap between the paired bars keeps them separable. */}
-            <Bar value={hour.trips} max={max} color={SERIES.supply.color} />
-            <Bar value={hour.searches} max={max} color={SERIES.demand.color} />
-
-            <div
-              role="tooltip"
-              className="bg-ink text-ink-foreground pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 hidden -translate-x-1/2 rounded-md px-2 py-1.5 text-[11px] whitespace-nowrap shadow-lg group-hover:block"
+        {hours.map((hour, index) => {
+          const isSelected = selectedStart === hour.start;
+          const nearLeft = index < 2;
+          const nearRight = index >= hours.length - 2;
+          return (
+            <button
+              key={hour.start}
+              type="button"
+              onClick={() => setSelectedStart((prev) => (prev === hour.start ? null : hour.start))}
+              aria-label={`${hourLabel(hour.start)}: ${hour.trips} run, ${hour.searches} requested`}
+              className="group focus-visible:ring-ring relative flex h-full flex-1 items-end justify-center gap-[2px] rounded-t focus-visible:ring-2 focus-visible:outline-none"
             >
-              <p className="font-semibold" data-numeric>
-                {hourLabel(hour.start)}
-              </p>
-              <p data-numeric>{hour.trips} run</p>
-              <p data-numeric>{hour.searches} requested</p>
-            </div>
-          </div>
-        ))}
+              {/* 2px surface gap between the paired bars keeps them separable. */}
+              <Bar value={hour.trips} max={max} color={SERIES.supply.color} />
+              <Bar value={hour.searches} max={max} color={SERIES.demand.color} />
+
+              <div
+                role="tooltip"
+                className={cn(
+                  "bg-ink text-ink-foreground pointer-events-none absolute bottom-full z-20 mb-1.5 rounded-md px-2.5 py-1.5 text-left text-xs whitespace-nowrap shadow-lg",
+                  isSelected ? "block" : "hidden group-hover:block group-focus-visible:block",
+                  nearLeft
+                    ? "left-0"
+                    : nearRight
+                      ? "right-0"
+                      : "left-1/2 -translate-x-1/2",
+                )}
+              >
+                <p className="font-semibold" data-numeric>
+                  {hourLabel(hour.start)}
+                </p>
+                <p data-numeric>{hour.trips} run</p>
+                <p data-numeric>{hour.searches} requested</p>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
-      <div className="text-muted-foreground mt-1.5 flex justify-between text-[10px]" data-numeric>
+      <div className="text-muted-foreground mt-1.5 flex justify-between text-xs" data-numeric>
         <span>{hours[0] ? hourLabel(hours[0].start) : ""}</span>
         <span>{hours.at(-1) ? hourLabel(hours.at(-1)!.start) : ""}</span>
       </div>

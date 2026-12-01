@@ -5,11 +5,11 @@
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f1f4f2",
-  "theme_color": "#072a33",
+  "background_color": "#f6f1ee",
+  "theme_color": "#7d1631",
   "categories": ["travel", "navigation", "utilities"],
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/brand/app-icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" },
     { "src": "/icon", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

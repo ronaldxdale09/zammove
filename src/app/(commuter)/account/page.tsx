@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useQuery } from "convex/react";
 import { useTheme } from "next-themes";
 import { api } from "@convex/_generated/api";
-import { Bus, LayoutDashboard, LogOut, Moon, Sun, ChevronRight } from "lucide-react";
+import { ChevronRightIcon as ChevronRight, DashboardIcon as LayoutDashboard, JeepneyIcon as Bus, LogOutIcon as LogOut, MoonIcon as Moon, SunIcon as Sun } from "@/components/icons/animated-icons";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Stat } from "@/components/commuter/bits";
 import { ZamMoveLogo, VintaEdge } from "@/components/brand/vinta";
 import { useMapScene } from "@/components/shell/scene";
@@ -24,12 +25,19 @@ export default function AccountPage() {
   return (
     <div className="px-5 pb-6">
       <header className="pt-1 pb-4 md:pt-3">
-        <p className="eyebrow">Mi cuenta</p>
-        <h1 className="display-wide mt-1 text-[1.5rem] leading-none">Account</h1>
+        <p className="eyebrow max-md:hidden">Mi cuenta</p>
+        <h1 className="section-title mt-1 text-[1.75rem] max-md:hidden">Account</h1>
       </header>
 
       {status === "loading" ? (
-        <p className="text-muted-foreground text-sm">Checking your session…</p>
+        <div className="space-y-3" aria-label="Loading account">
+          <Skeleton className="h-24 w-full rounded-xl" />
+          <div className="grid grid-cols-3 gap-3">
+            <Skeleton className="h-14 rounded-lg" />
+            <Skeleton className="h-14 rounded-lg" />
+            <Skeleton className="h-14 rounded-lg" />
+          </div>
+        </div>
       ) : user ? (
         <>
           <div className="border-border bg-card overflow-hidden rounded-xl border">
@@ -59,17 +67,17 @@ export default function AccountPage() {
                   <li key={stop._id} className="flex items-center gap-3 py-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{stop.name}</p>
-                      <p className="text-muted-foreground text-[11px]">
+                      <p className="text-muted-foreground text-xs">
                         {STOP_KIND[stop.kind]}
                       </p>
                     </div>
                     <span
                       className={
                         stop.status === "published"
-                          ? "text-live text-[11px] font-semibold"
+                          ? "text-live text-xs font-semibold"
                           : stop.status === "rejected"
-                            ? "text-destructive text-[11px] font-semibold"
-                            : "text-muted-foreground text-[11px]"
+                            ? "text-destructive text-xs font-semibold"
+                            : "text-muted-foreground text-xs"
                       }
                     >
                       {stop.status === "published"
@@ -98,16 +106,8 @@ export default function AccountPage() {
             )}
           </section>
 
-          <div className="mt-6 flex gap-2">
-            <Button
-              variant="outline"
-              className="flex-1"
-              onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-            >
-              {resolvedTheme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-              {resolvedTheme === "dark" ? "Light map" : "Dark map"}
-            </Button>
-            <Button variant="ghost" onClick={() => signOut()}>
+          <div className="mt-6">
+            <Button variant="ghost" className="w-full justify-start" onClick={() => signOut()}>
               <LogOut className="size-4" /> Sign out
             </Button>
           </div>
@@ -130,7 +130,29 @@ export default function AccountPage() {
         </div>
       )}
 
-      <p className="text-muted-foreground mt-8 text-[11px] leading-relaxed">
+      {/* Map appearance is available to every commuter — signed in or not. */}
+      <section className="mt-6">
+        <h2 className="eyebrow mb-2">Map appearance</h2>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 w-full justify-between rounded-xl px-3.5"
+          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+        >
+          <span className="flex items-center gap-2 text-sm font-medium">
+            <Sun className="hidden size-4 dark:block" />
+            <Moon className="block size-4 dark:hidden" />
+            <span className="hidden dark:inline">Switch to daylight map</span>
+            <span className="inline dark:hidden">Switch to night map</span>
+          </span>
+          <span className="text-muted-foreground text-xs">
+            <span className="hidden dark:inline">Dark</span>
+            <span className="inline dark:hidden">Light</span>
+          </span>
+        </Button>
+      </section>
+
+      <p className="text-muted-foreground mt-8 text-xs leading-relaxed">
         Map data © OpenStreetMap contributors. Route alignments are community
         contributions and are not an official publication of the City Government
         of Zamboanga.

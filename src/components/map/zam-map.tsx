@@ -56,9 +56,9 @@ export function ZamMap({
             // Bottom-right belongs to the sheet and the nav on a phone.
             className="top-2 right-2 bottom-auto md:top-auto md:bottom-10"
           />
-          {/* Clear of the zoom group above it, and of the attribution below. */}
+          {/* Aligned cleanly above the zoom group on desktop and below it on phones. */}
           {extraControls && (
-            <div className="absolute top-[6rem] right-2 z-10 flex flex-col gap-1.5 md:top-auto md:bottom-[7.5rem]">
+            <div className="absolute top-[5.25rem] right-2 z-10 flex flex-col gap-1.5 md:top-auto md:bottom-[6.875rem]">
               {extraControls}
             </div>
           )}

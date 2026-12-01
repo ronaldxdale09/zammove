@@ -1,19 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Instrument_Sans } from "next/font/google";
+import { Figtree } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
-/** Display: wide, heavy, signboard-like — the way a route is painted on glass. */
-const archivo = Archivo({
-  variable: "--font-archivo",
+/** One rounded geometric family, bold for headings, the way the city's signs read. */
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin"],
-  axes: ["wdth"],
-  display: "swap",
-});
-
-const instrumentSans = Instrument_Sans({
-  variable: "--font-instrument-sans",
-  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800", "900"],
   display: "swap",
 });
 
@@ -41,11 +35,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#072a33",
+  themeColor: "#7d1631",
   width: "device-width",
   initialScale: 1,
-  // The map fills the screen; letting it pinch-zoom the page as well is chaos.
-  maximumScale: 1,
   viewportFit: "cover",
 };
 
@@ -54,7 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${archivo.variable} ${instrumentSans.variable} h-full antialiased`}
+      className={`${figtree.variable} h-full antialiased`}
     >
       <body className="bg-background text-foreground h-full overflow-hidden">
         <Providers>{children}</Providers>

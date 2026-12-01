@@ -25,6 +25,7 @@ export type SceneLeg = {
   path: LngLat[];
   color: string;
   walking: boolean;
+  routeCode?: string;
 };
 
 export type Scene = {
@@ -35,6 +36,7 @@ export type Scene = {
   legs: SceneLeg[];
   origin: ScenePlace | null;
   destination: ScenePlace | null;
+  transfers: ScenePlace[];
   showStops: boolean;
   stopFilter: string[];
   selectedStopId: string | null;
@@ -50,6 +52,7 @@ const EMPTY: Scene = {
   legs: [],
   origin: null,
   destination: null,
+  transfers: [],
   showStops: true,
   stopFilter: [],
   selectedStopId: null,
@@ -72,9 +75,17 @@ type SceneValue = {
    *  something worth reading. */
   sheetHeight: SheetHeight;
   setSheetHeight: (height: SheetHeight) => void;
+  /** Phone header override — a screen showing a sub-view (a route's details,
+   *  say) names it and says what "back" does. Null means the route's default. */
+  header: HeaderOverride | null;
+  setHeader: (header: HeaderOverride | null) => void;
 };
 
-export type SheetHeight = "closed" | "peek" | "half" | "full";
+export type HeaderOverride = { title: string; onBack: () => void };
+
+/** `page` is the phone's full-screen mode: the panel fills everything between
+ *  the header and the tab bar, and the map waits behind it. */
+export type SheetHeight = "closed" | "peek" | "half" | "full" | "page";
 
 const SceneContext = createContext<SceneValue | null>(null);
 
@@ -82,7 +93,8 @@ export function MapSceneProvider({ children }: { children: React.ReactNode }) {
   const [scene, setSceneState] = useState<Scene>(EMPTY);
   const [focusCoords, setFocusCoords] = useState<LngLat[]>([]);
   const [focusToken, setFocusToken] = useState(0);
-  const [sheetHeight, setSheetHeight] = useState<SheetHeight>("half");
+  const [sheetHeight, setSheetHeight] = useState<SheetHeight>("page");
+  const [header, setHeader] = useState<HeaderOverride | null>(null);
   const token = useRef(0);
 
   const setScene = useCallback((patch: Partial<Scene>) => {
@@ -108,9 +120,9 @@ export function MapSceneProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(
     () => ({
       scene, setScene, resetScene, focus, focusCoords, focusToken,
-      sheetHeight, setSheetHeight,
+      sheetHeight, setSheetHeight, header, setHeader,
     }),
-    [scene, setScene, resetScene, focus, focusCoords, focusToken, sheetHeight],
+    [scene, setScene, resetScene, focus, focusCoords, focusToken, sheetHeight, header],
   );
 
   return <SceneContext.Provider value={value}>{children}</SceneContext.Provider>;

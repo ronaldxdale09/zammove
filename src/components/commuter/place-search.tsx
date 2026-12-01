@@ -9,11 +9,13 @@
  * address lookup, and "Use my location" covers the common case of standing
  * somewhere and wanting to leave.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
-import { LocateFixed, MapPin, Search, X, Loader2 } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { X, Loader2 } from "lucide-react";
+import { PinIcon as MapPin, SearchIcon as Search } from "@/components/icons/animated-icons";
+import { LocateIcon } from "@/components/icons/animated-icons";
 import { STOP_KIND } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -45,6 +47,8 @@ export function PlaceSearch({
   placeholder,
   autoFocus,
   tone = "origin",
+  allowLocation = tone === "origin",
+  embedded = false,
 }: {
   label: string;
   value: Place | null;
@@ -52,22 +56,51 @@ export function PlaceSearch({
   placeholder: string;
   autoFocus?: boolean;
   tone?: "origin" | "destination";
+  allowLocation?: boolean;
+  /** Render borderless inside a unified From/To card. */
+  embedded?: boolean;
 }) {
   const index = useQuery(api.network.searchIndex, {});
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [osmResults, setOsmResults] = useState<{ query: string; items: Suggestion[] }>({
     query: "",
     items: [],
   });
   const [searchingOsm, setSearchingOsm] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
+
   const inputRef = useRef<HTMLInputElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const listboxId = useId();
+  const inputId = useId();
+
+  const trimmed = query.trim();
+
+  // Popular terminals & landmarks shown immediately when focused and empty.
+  const popular = useMemo<Suggestion[]>(() => {
+    if (!index) return [];
+    return index.places
+      .filter((p) => !p.proposed && (p.kind === "terminal" || p.kind === "official"))
+      .slice(0, 6)
+      .map((place) => ({
+        id: place.id,
+        name: place.name,
+        lat: place.lat,
+        lon: place.lon,
+        detail: `${STOP_KIND[place.kind as keyof typeof STOP_KIND] ?? "Stop"}${
+          place.routeCodes.length ? ` · ${place.routeCodes.slice(0, 3).join(", ")}` : ""
+        }`,
+        source: "network" as const,
+      }));
+  }, [index]);
 
   const local = useMemo<Suggestion[]>(() => {
-    if (!index || query.trim().length < 2) return [];
+    if (!index || trimmed.length < 2) return [];
     return index.places
-      .map((place) => ({ place, score: rank(place.name, query.trim()) }))
+      .map((place) => ({ place, score: rank(place.name, trimmed) }))
       .filter((row) => Number.isFinite(row.score))
       .sort((a, b) => a.score - b.score)
       .slice(0, 7)
@@ -83,13 +116,10 @@ export function PlaceSearch({
             }`,
         source: "network" as const,
       }));
-  }, [index, query]);
+  }, [index, trimmed]);
 
-  // Only reach for OpenStreetMap when our own network comes up short. Results
-  // are tagged with the query they answered, so a stale response can never be
-  // shown against a newer one — and the effect never has to clear them.
+  // Only reach for OpenStreetMap when our own network comes up short.
   useEffect(() => {
-    const trimmed = query.trim();
     if (trimmed.length < 3 || local.length >= 3) return;
 
     let cancelled = false;
@@ -119,9 +149,9 @@ export function PlaceSearch({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, local.length]);
+  }, [trimmed, local.length]);
 
-  const useMyLocation = () => {
+  const useMyLocation = useCallback(() => {
     if (!("geolocation" in navigator)) return;
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
@@ -131,137 +161,285 @@ export function PlaceSearch({
           lat: position.coords.latitude,
           lon: position.coords.longitude,
         });
-        setQuery("");
+        setQuery("My location");
         setOpen(false);
         setLocating(false);
       },
       () => setLocating(false),
       { enableHighAccuracy: true, timeout: 8000 },
     );
-  };
+  }, [onChange]);
 
   const osmForThisQuery =
-    osmResults.query === query.trim() && local.length < 3 ? osmResults.items : [];
-  const suggestions = [...local, ...osmForThisQuery];
-  const showList = open && (suggestions.length > 0 || query.trim().length >= 2);
+    osmResults.query === trimmed && local.length < 3 ? osmResults.items : [];
+  const isShowingPopular = trimmed.length < 2;
+  const suggestions = isShowingPopular ? popular : [...local, ...osmForThisQuery];
+  const showList = open && (suggestions.length > 0 || trimmed.length >= 2 || allowLocation);
+
+  // Measure anchor for the portalled dropdown so it never clips inside SheetPanel
+  // or slides behind BottomNav on mobile.
+  useLayoutEffect(() => {
+    if (!showList) return;
+    const update = () => {
+      if (wrapperRef.current) {
+        setAnchorRect(wrapperRef.current.getBoundingClientRect());
+      }
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [showList]);
+
+  const selectSuggestion = useCallback(
+    (suggestion: Suggestion) => {
+      onChange(suggestion);
+      setQuery(suggestion.name);
+      setOpen(false);
+      setActiveIndex(-1);
+      inputRef.current?.blur();
+    },
+    [onChange],
+  );
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!showList) {
+      if (event.key === "ArrowDown") {
+        setOpen(true);
+        setActiveIndex(0);
+      }
+      return;
+    }
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      if (suggestions.length > 0) {
+        setActiveIndex((prev) => (prev + 1) % suggestions.length);
+      }
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      if (suggestions.length > 0) {
+        setActiveIndex((prev) => (prev <= 0 ? suggestions.length - 1 : prev - 1));
+      }
+    } else if (event.key === "Enter") {
+      if (activeIndex >= 0 && suggestions[activeIndex]) {
+        event.preventDefault();
+        selectSuggestion(suggestions[activeIndex]);
+      } else if (suggestions.length === 1) {
+        event.preventDefault();
+        selectSuggestion(suggestions[0]);
+      }
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      setOpen(false);
+      setActiveIndex(-1);
+      inputRef.current?.blur();
+    }
+  };
+
+  const displayValue = open ? query : (value?.name ?? "");
+
+  const dropdown =
+    showList && anchorRect && typeof document !== "undefined"
+      ? createPortal(
+          <ul
+            id={listboxId}
+            role="listbox"
+            aria-label={`${label} suggestions`}
+            style={{
+              position: "fixed",
+              top: Math.min(anchorRect.bottom + 6, window.innerHeight - 240),
+              left: anchorRect.left,
+              width: anchorRect.width,
+            }}
+            className="border-border bg-popover text-popover-foreground z-[70] max-h-64 overflow-y-auto rounded-xl border py-1 shadow-xl"
+          >
+            {allowLocation && isShowingPopular && (
+              <li role="presentation">
+                <button
+                  type="button"
+                  className="hover:bg-muted text-primary flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm font-semibold transition-colors"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={useMyLocation}
+                >
+                  {locating ? (
+                    <Loader2 className="size-4 shrink-0 animate-spin" />
+                  ) : (
+                    <LocateIcon size={16} className="shrink-0" />
+                  )}
+                  <span>Use my current location</span>
+                </button>
+              </li>
+            )}
+
+            {isShowingPopular && suggestions.length > 0 && (
+              <li
+                role="presentation"
+                className="eyebrow border-border/60 border-t px-3 pt-2 pb-1 text-[10px]"
+              >
+                Popular stops &amp; landmarks
+              </li>
+            )}
+
+            {suggestions.map((suggestion, idx) => {
+              const active = idx === activeIndex;
+              return (
+                <li
+                  key={suggestion.id}
+                  id={`${listboxId}-opt-${idx}`}
+                  role="option"
+                  aria-selected={active}
+                >
+                  <button
+                    type="button"
+                    className={cn(
+                      "flex w-full items-start gap-2.5 px-3 py-2.5 text-left transition-colors",
+                      active ? "bg-muted" : "hover:bg-muted/70",
+                    )}
+                    onMouseEnter={() => setActiveIndex(idx)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => selectSuggestion(suggestion)}
+                  >
+                    <span className="text-muted-foreground mt-0.5 shrink-0">
+                      {suggestion.source === "osm" ? (
+                        <Search className="size-4" />
+                      ) : (
+                        <MapPin className="size-4" />
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium">{suggestion.name}</span>
+                      <span className="text-muted-foreground block truncate text-xs">
+                        {suggestion.detail}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+
+            {searchingOsm && (
+              <li className="text-muted-foreground flex items-center gap-2 px-3 py-2.5 text-xs">
+                <Loader2 className="size-3.5 animate-spin" /> Searching OpenStreetMap…
+              </li>
+            )}
+
+            {!suggestions.length && !searchingOsm && trimmed.length >= 2 && (
+              <li className="text-muted-foreground px-3 py-3 text-xs">
+                Nothing matched “{trimmed}”. Try a barangay, terminal or landmark.
+              </li>
+            )}
+          </ul>,
+          document.body,
+        )
+      : null;
 
   return (
-    <div className="relative">
-      <label className="eyebrow mb-1.5 block" htmlFor={`place-${label}`}>
-        {label}
-      </label>
+    <div ref={wrapperRef} className="relative">
+      {!embedded && (
+        <label className="eyebrow mb-1.5 block" htmlFor={inputId}>
+          {label}
+        </label>
+      )}
 
-      <div className="relative">
-        <span
-          className={cn(
-            "absolute top-1/2 left-3 z-10 -translate-y-1/2",
-            tone === "origin" ? "text-primary" : "text-foreground",
-          )}
-        >
-          {tone === "origin" ? (
-            <span className="border-primary block size-3 rounded-full border-[3px]" />
-          ) : (
-            <MapPin className="size-4" />
-          )}
-        </span>
+      <div className="relative flex items-center">
+        {!embedded && (
+          <span
+            className={cn(
+              "pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2",
+              tone === "origin" ? "text-primary" : "text-foreground",
+            )}
+          >
+            {tone === "origin" ? (
+              <span className="border-primary block size-3 rounded-full border-[3px]" />
+            ) : (
+              <MapPin className="size-4" />
+            )}
+          </span>
+        )}
 
-        <Input
-          id={`place-${label}`}
+        <input
+          id={inputId}
           ref={inputRef}
+          type="text"
+          role="combobox"
+          aria-label={label}
+          aria-autocomplete="list"
+          aria-expanded={showList}
+          aria-controls={showList ? listboxId : undefined}
+          aria-activedescendant={
+            showList && activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined
+          }
           autoFocus={autoFocus}
-          value={value && !open ? value.name : query}
+          autoComplete="off"
+          value={displayValue}
           placeholder={placeholder}
-          className="h-12 rounded-xl pr-20 pl-9 text-base"
-          onFocus={() => {
+          className={cn(
+            "text-foreground placeholder:text-muted-foreground w-full min-w-0 bg-transparent text-sm font-medium outline-none md:text-sm",
+            embedded
+              ? cn("h-8 py-0 text-[1.0625rem] md:text-[1.0625rem]", allowLocation ? "pr-16" : "pr-9")
+              : cn(
+                  "border-input focus-visible:border-ring focus-visible:ring-ring/50 h-12 rounded-xl border pl-9 text-base transition-colors focus-visible:ring-3",
+                  allowLocation ? "pr-20" : "pr-11",
+                ),
+          )}
+          onFocus={(event) => {
             setOpen(true);
-            setQuery("");
+            setActiveIndex(-1);
+            setQuery(value?.name ?? "");
+            // Select existing text so typing replaces it without wiping it on click.
+            const target = event.currentTarget;
+            requestAnimationFrame(() => target.select());
           }}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onKeyDown={onKeyDown}
           onChange={(event) => {
             setQuery(event.target.value);
+            setActiveIndex(-1);
             setOpen(true);
           }}
         />
 
-        <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-0.5">
-          {value && (
+        <div className="absolute top-1/2 right-1 flex -translate-y-1/2 items-center gap-0.5">
+          {(value || (open && query)) && (
             <button
               type="button"
               aria-label={`Clear ${label.toLowerCase()}`}
-              className="text-muted-foreground hover:text-foreground grid size-8 place-items-center rounded-lg"
+              className="text-muted-foreground hover:bg-muted hover:text-foreground grid size-7 place-items-center rounded-lg transition-colors"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 onChange(null);
                 setQuery("");
+                setActiveIndex(-1);
                 inputRef.current?.focus();
               }}
             >
-              <X className="size-4" />
+              <X className="size-3.5" />
             </button>
           )}
-          <button
-            type="button"
-            aria-label="Use my location"
-            className="text-muted-foreground hover:text-primary grid size-8 place-items-center rounded-lg"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={useMyLocation}
-          >
-            {locating ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <LocateFixed className="size-4" />
-            )}
-          </button>
+          {allowLocation && (
+            <button
+              type="button"
+              aria-label="Use my location"
+              title="Use my current location"
+              className="group text-muted-foreground hover:bg-muted hover:text-primary grid size-8 place-items-center rounded-lg transition-colors"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={useMyLocation}
+            >
+              {locating ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <LocateIcon size={17} />
+              )}
+            </button>
+          )}
         </div>
       </div>
 
-      {showList && (
-        <ul
-          className="border-border bg-popover absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-xl border shadow-lg"
-          role="listbox"
-        >
-          {suggestions.map((suggestion) => (
-            <li key={suggestion.id}>
-              <button
-                type="button"
-                className="hover:bg-muted flex w-full items-start gap-2.5 px-3 py-2.5 text-left"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  onChange(suggestion);
-                  setQuery("");
-                  setOpen(false);
-                }}
-              >
-                <span className="text-muted-foreground mt-0.5">
-                  {suggestion.source === "osm" ? (
-                    <Search className="size-4" />
-                  ) : (
-                    <MapPin className="size-4" />
-                  )}
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium">{suggestion.name}</span>
-                  <span className="text-muted-foreground block truncate text-xs">
-                    {suggestion.detail}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-
-          {searchingOsm && (
-            <li className="text-muted-foreground flex items-center gap-2 px-3 py-2.5 text-xs">
-              <Loader2 className="size-3.5 animate-spin" /> Searching OpenStreetMap…
-            </li>
-          )}
-
-          {!suggestions.length && !searchingOsm && query.trim().length >= 2 && (
-            <li className="text-muted-foreground px-3 py-3 text-xs">
-              Nothing matched “{query.trim()}”. Try a barangay, terminal or landmark.
-            </li>
-          )}
-        </ul>
-      )}
+      {dropdown}
     </div>
   );
 }

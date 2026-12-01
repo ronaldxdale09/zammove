@@ -8,7 +8,7 @@ import {
 import { assertModelConfigured, assistantModel } from "@/lib/agent/model";
 import { assistantTools } from "@/lib/agent/tools";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const INSTRUCTIONS = `You are the ZamMove assistant, helping people get around Zamboanga City by jeepney.
 

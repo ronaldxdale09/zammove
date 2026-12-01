@@ -15,7 +15,8 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2, Play, Square, Users, SatelliteDish } from "lucide-react";
+import { ArrowLeft, Loader2, Play, Square, SatelliteDish } from "lucide-react";
+import { CommunityIcon as Users } from "@/components/icons/animated-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -88,8 +89,46 @@ function DriverConsole({ token }: { token: string }) {
   const [direction, setDirection] = useState<"outbound" | "inbound">("outbound");
   const [vehicleId, setVehicleId] = useState<string>("");
   const [busy, setBusy] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
   const lastPing = useRef(0);
   const now = useNow(15_000);
+  const inService = !!active?.trip;
+
+  /* -- Keep screen awake while broadcasting so mobile browsers don't pause GPS -- */
+  useEffect(() => {
+    if (!inService || typeof navigator === "undefined" || !("wakeLock" in navigator)) {
+      return;
+    }
+    let sentinel: WakeLockSentinel | null = null;
+    let cancelled = false;
+
+    const acquire = async () => {
+      try {
+        sentinel = await navigator.wakeLock.request("screen");
+        if (cancelled) await sentinel.release();
+      } catch {
+        /* Battery saver or unsupported context — fall back silently. */
+      }
+    };
+
+    void acquire();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible" && !cancelled) void acquire();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisibility);
+      void sentinel?.release();
+    };
+  }, [inService]);
+
+  /* Auto-dismiss the end-route confirmation if the driver leaves it alone. */
+  useEffect(() => {
+    if (!confirmEnd) return;
+    const timer = setTimeout(() => setConfirmEnd(false), 5000);
+    return () => clearTimeout(timer);
+  }, [confirmEnd]);
 
   /* -- GPS ---------------------------------------------------------------- */
   useEffect(() => {
@@ -165,13 +204,12 @@ function DriverConsole({ token }: { token: string }) {
     setBusy(true);
     try {
       await endTrip({ token, tripId: active.trip._id });
+      setConfirmEnd(false);
       toast.success("Trip ended. You're off the map.");
     } finally {
       setBusy(false);
     }
   };
-
-  const inService = !!active?.trip;
 
   return (
     <div className="bg-background text-foreground flex h-dvh flex-col overflow-hidden">
@@ -290,15 +328,44 @@ function DriverConsole({ token }: { token: string }) {
               </div>
             </div>
 
-            <Button
-              variant="destructive"
-              className="h-16 w-full rounded-xl text-base font-semibold"
-              disabled={busy}
-              onClick={stop}
-            >
-              {busy ? <Loader2 className="size-5 animate-spin" /> : <Square className="size-5" />}
-              End route
-            </Button>
+            {confirmEnd ? (
+              <div className="border-destructive/40 bg-destructive/10 space-y-2.5 rounded-xl border p-3">
+                <p className="text-destructive text-center text-xs font-semibold">
+                  Stop broadcasting your GPS to commuters?
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-12 flex-1 rounded-xl"
+                    disabled={busy}
+                    onClick={() => setConfirmEnd(false)}
+                  >
+                    Keep driving
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    className="h-12 flex-1 rounded-xl font-semibold"
+                    disabled={busy}
+                    onClick={stop}
+                  >
+                    {busy ? <Loader2 className="size-4 animate-spin" /> : <Square className="size-4" />}
+                    Confirm end
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                variant="destructive"
+                className="h-16 w-full rounded-xl text-base font-semibold"
+                disabled={busy}
+                onClick={() => setConfirmEnd(true)}
+              >
+                <Square className="size-5" />
+                End route
+              </Button>
+            )}
           </div>
         ) : vehicles && vehicles.length > 0 ? (
           /* -- ready to start ----------------------------------------------- */

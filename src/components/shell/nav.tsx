@@ -3,288 +3,376 @@
 /**
  * Navigation.
  *
- * A floating pill over the map, with the brand mark set apart in its own disc
- * at the head of it. A single stroke runs the length of the bar and detours up
- * and over whichever destination you are on — so the active tab is drawn by a
- * line that belongs to the bar itself, rather than by a block of colour dropped
- * behind it.
+ * Phone: a header across the top — the brand on Home, a back arrow and the
+ * screen's name everywhere else — and a plain four-tab bar along the bottom.
+ * The menu behind the header's hamburger holds the things that are not places:
+ * your account, the assistant, the dashboard, the theme.
  *
- * The stroke is positioned entirely in percentages of the item row, so it
- * follows the active tab without measuring anything, and animates by
- * transitioning those percentages.
+ * Desktop: one header with the ribbon, the lockup and the tabs in a row.
  */
 import Link from "next/link";
-import { useId } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
-import { Compass, Map as MapIcon, Users, CircleUser } from "lucide-react";
-import { VintaMark } from "@/components/brand/vinta";
-import { useElementSize } from "@/lib/use-element-size";
-import { tracePath } from "./nav-trace";
+import {
+  HomeIcon,
+  RoutesIcon,
+  MapIcon,
+  CommunityIcon,
+  UserIcon,
+  ChatIcon,
+  DashboardIcon,
+  BellIcon,
+  MoonIcon,
+  SunIcon,
+  ChevronRightIcon,
+} from "@/components/icons/animated-icons";
+import { ZamMoveBrand } from "@/components/brand/vinta";
+import { useMapScene } from "./scene";
+import { useAuth } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
-  { href: "/", label: "Ride", icon: Compass, match: (p: string) => p === "/" },
-  { href: "/routes", label: "Routes", icon: MapIcon, match: (p: string) => p.startsWith("/routes") },
-  { href: "/community", label: "Community", icon: Users, match: (p: string) => p.startsWith("/community") },
-  { href: "/account", label: "Account", icon: CircleUser, match: (p: string) => p.startsWith("/account") },
+  { href: "/", label: "Home", icon: HomeIcon, match: (p: string) => p === "/" },
+  { href: "/routes", label: "Routes", icon: RoutesIcon, match: (p: string) => p.startsWith("/routes") },
+  { href: "/map", label: "Map", icon: MapIcon, match: (p: string) => p.startsWith("/map") },
+  { href: "/community", label: "Community", icon: CommunityIcon, match: (p: string) => p.startsWith("/community") },
 ];
 
-const TRACE = "380ms cubic-bezier(0.32, 0.72, 0.24, 1)";
+/** What each screen is called in the phone header. */
+function titleFor(pathname: string): string {
+  if (pathname.startsWith("/map")) return "Live Map";
+  if (pathname.startsWith("/routes/")) return "Route Details";
+  if (pathname.startsWith("/routes")) return "Jeepney Routes";
+  if (pathname.startsWith("/community")) return "Community";
+  if (pathname.startsWith("/account")) return "Account";
+  if (pathname.startsWith("/assistant")) return "Ask ZamMove";
+  return "ZamMove";
+}
 
 export function navLabelFor(pathname: string): string {
-  return ITEMS.find((item) => item.match(pathname))?.label ?? "ZamMove";
+  return ITEMS.find((item) => item.match(pathname))?.label ?? titleFor(pathname);
 }
 
-function useActiveIndex(): number {
-  const pathname = usePathname();
-  const index = ITEMS.findIndex((item) => item.match(pathname));
-  return index === -1 ? 0 : index;
-}
-
-/** Pins waiting on the community — the one thing worth a dot on the bar. */
+/** Pins waiting on the community — the one thing worth a dot. */
 function usePendingCount(): number {
   const stats = useQuery(api.network.networkStats, {});
   return stats?.proposedStops ?? 0;
-}
-
-function ItemContent({
-  item,
-  active,
-  pending,
-}: {
-  item: (typeof ITEMS)[number];
-  active: boolean;
-  pending: number;
-}) {
-  const showDot = item.href === "/community" && pending > 0;
-  return (
-    <>
-      <span className="relative">
-        <item.icon
-          className={cn("size-[1.2rem] transition-colors", active && "text-primary")}
-          strokeWidth={active ? 2.4 : 1.8}
-        />
-        {showDot && (
-          <span
-            className="bg-primary ring-card absolute -top-0.5 -right-1 size-2 rounded-full ring-2"
-            aria-label={`${pending} awaiting review`}
-          />
-        )}
-      </span>
-      <span
-        className={cn(
-          "text-[10px] leading-none font-semibold transition-colors",
-          active ? "text-primary" : "text-muted-foreground",
-        )}
-      >
-        {item.label}
-      </span>
-    </>
-  );
-}
-
-/**
- * The stroke, drawn once and slid into place.
- *
- * The arch is generated for a tab sitting at the origin, then the whole group
- * is translated by one tab width per index. Sliding a transform is smooth and
- * cheap; morphing a path between shapes is neither.
- */
-/** How far in from each end the line fades up to full strength. Short, because
- *  the outermost cradles start only a few pixels in. */
-const FADE_PX = 8;
-
-/** Height of one tab on the desktop rail. The rail is slim and long: it has the
- *  whole side of the screen to work with, and width it does not need only
- *  crowds the panel beside it. */
-const RAIL_TAB = 88;
-
-function Trace({
-  index,
-  size,
-  vertical = false,
-}: {
-  index: number;
-  size: { width: number; height: number };
-  vertical?: boolean;
-}) {
-  const span = vertical ? size.height : size.width;
-  const depth = vertical ? size.width : size.height;
-  const column = span / ITEMS.length;
-  // The rule always hugs the edge facing the map, and the cradle opens away
-  // from it — downward on the phone bar below the map, leftward on the rail
-  // beside it. In (u, v) terms those are opposite flips.
-  const d = tracePath({ column, depth, vertical, flip: !vertical });
-  const id = useId().replace(/:/g, "");
-  if (!d) return null;
-
-  const offset = index * column;
-  const stop = Math.min(0.3, FADE_PX / span);
-  const width = size.width;
-  const height = size.height;
-
-  return (
-    <svg
-      className="pointer-events-none absolute inset-0 overflow-hidden"
-      width={width}
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
-      fill="none"
-      aria-hidden
-    >
-      <defs>
-        <linearGradient
-          id={`${id}-fade`}
-          gradientUnits="userSpaceOnUse"
-          x1={0}
-          y1={0}
-          x2={vertical ? 0 : span}
-          y2={vertical ? span : 0}
-        >
-          <stop offset="0" stopColor="white" stopOpacity="0" />
-          <stop offset={stop} stopColor="white" stopOpacity="1" />
-          <stop offset={1 - stop} stopColor="white" stopOpacity="1" />
-          <stop offset="1" stopColor="white" stopOpacity="0" />
-        </linearGradient>
-        <mask id={`${id}-mask`}>
-          <rect width={width} height={height} fill={`url(#${id}-fade)`} />
-        </mask>
-      </defs>
-
-      {/* The mask sits on a still group so the line fades into the ends of the
-          bar rather than stopping at them — the stroke reads as part of the
-          surface instead of something laid across it. The moving group is
-          nested inside, so the fade stays put while the cradle travels. */}
-      <g mask={`url(#${id}-mask)`}>
-        <g
-          style={{
-            transform: vertical ? `translateY(${offset}px)` : `translateX(${offset}px)`,
-            transition: `transform ${TRACE}`,
-          }}
-        >
-          {/* A soft echo underneath gives the line the glow the flame deserves
-              without lighting up the whole bar. */}
-          <path
-            d={d}
-            stroke="var(--primary)"
-            strokeWidth={5}
-            strokeLinecap="round"
-            opacity={0.14}
-            style={{ filter: "blur(3px)" }}
-          />
-          <path d={d} stroke="var(--primary)" strokeWidth={2} strokeLinecap="round" />
-        </g>
-      </g>
-    </svg>
-  );
 }
 
 /* ---------------------------------------------------------------- phone -- */
 
 export function BottomNav() {
   const pathname = usePathname();
-  const index = useActiveIndex();
-  const pending = usePendingCount();
-  const [rowRef, size] = useElementSize<HTMLDivElement>();
 
   return (
     <nav
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] md:hidden"
+      className="bg-card border-border fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom,0px)] md:hidden"
       aria-label="Main"
     >
-      {/* No vertical padding on the bar: the stroke needs the full height to
-          clear the labels, and the mark centres itself. */}
-      <div className="border-border bg-card pointer-events-auto flex h-16 items-center gap-1.5 rounded-[2rem] border pr-3 pl-2 shadow-[0_2px_4px_-2px_rgb(7_42_51/0.12),0_12px_28px_-12px_rgb(7_42_51/0.35)]">
-        {/* The mark, set apart the way a wordmark sits at the head of a bar. */}
-        <Link
-          href="/"
-          aria-label="ZamMove home"
-          className="bg-ink focus-visible:ring-primary grid size-11 shrink-0 place-items-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
-        >
-          <VintaMark className="text-ink-foreground size-6" />
-        </Link>
-
-        <div ref={rowRef} className="relative h-full min-w-0 flex-1">
-          <Trace index={index} size={size} />
-          {/* Above the stroke, so the line runs through the bar rather than
-              across the icons. */}
-          <ul
-            className="relative z-10 grid h-full"
-            style={{ gridTemplateColumns: `repeat(${ITEMS.length}, minmax(0, 1fr))` }}
-          >
-            {ITEMS.map((item) => {
-              const active = item.match(pathname);
-              return (
-                <li key={item.href} className="min-w-0">
-                  <Link
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    className="focus-visible:ring-primary flex h-full flex-col items-center justify-center gap-1 rounded-2xl focus-visible:ring-2 focus-visible:outline-none"
-                  >
-                    <ItemContent item={item} active={active} pending={pending} />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </div>
+      <ul className="grid h-(--nav-h) grid-cols-4">
+        {ITEMS.map((item) => {
+          const active = item.match(pathname);
+          return (
+            <li key={item.href} className="min-w-0">
+              <Link
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "group focus-visible:ring-primary flex h-full flex-col items-center justify-center gap-1 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
+                  active ? "text-primary" : "text-muted-foreground",
+                )}
+              >
+                <item.icon size={24} strokeWidth={active ? 2.4 : 1.8} />
+                <span className={cn("text-[0.75rem] leading-none", active ? "font-bold" : "font-medium")}>
+                  {item.label}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
+  );
+}
+
+export function MobileHeader() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { header } = useMapScene();
+  const pending = usePendingCount();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const home = pathname === "/" && !header;
+  const title = header?.title ?? titleFor(pathname);
+  const back = () => {
+    if (header) header.onBack();
+    else if (window.history.length > 1) router.back();
+    else router.push("/");
+  };
+
+  return (
+    <>
+      <header className="bg-card border-border relative z-40 flex h-(--mhead-total) shrink-0 items-center gap-2 overflow-hidden border-b px-2 pt-[env(safe-area-inset-top,0px)] md:hidden">
+        {home ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open menu"
+              aria-expanded={menuOpen}
+              className="text-foreground/80 hover:bg-muted focus-visible:ring-ring grid size-11 shrink-0 place-items-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            </button>
+            <Link href="/" aria-label="ZamMove home" className="mx-auto min-w-0">
+              <ZamMoveBrand className="[&_.jeepney-mark]:h-8 [&_.jeepney-mark]:w-11 [&_.wordmark]:text-[1.5rem] gap-2 [&>span>span:last-child]:text-[0.625rem]" />
+            </Link>
+            <Link
+              href="/community"
+              aria-label={pending > 0 ? `${pending} pinned stops waiting for review` : "Community"}
+              className="group text-foreground/80 hover:bg-muted focus-visible:ring-ring relative grid size-11 shrink-0 place-items-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <BellIcon size={23} />
+              {pending > 0 && (
+                <span className="bg-pin-destination ring-card absolute top-2 right-2.5 size-2.5 rounded-full ring-2" />
+              )}
+            </Link>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={back}
+              aria-label="Back"
+              className="text-foreground/80 hover:bg-muted focus-visible:ring-ring grid size-11 shrink-0 place-items-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M19 12H5m6-6-6 6 6 6" />
+              </svg>
+            </button>
+            <h1 className="section-title truncate text-[1.375rem]">{title}</h1>
+          </>
+        )}
+      </header>
+
+      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
+    </>
+  );
+}
+
+/** The hamburger's drawer: the things that are not places on the map. */
+function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const pathname = usePathname();
+  const { user } = useAuth();
+  const { resolvedTheme, setTheme } = useTheme();
+
+  // Close on navigation and on Escape.
+  useEffect(() => {
+    onClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the route matters
+  }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  const rows = [
+    { href: "/account", label: user ? user.name : "Sign in", icon: UserIcon },
+    { href: "/assistant", label: "Ask Assistant", icon: ChatIcon },
+    ...(user?.role === "admin"
+      ? [{ href: "/dashboard", label: "Dashboard", icon: DashboardIcon }]
+      : []),
+  ];
+
+  return (
+    <div
+      className={cn("fixed inset-0 z-[60] md:hidden", open ? "visible" : "invisible")}
+      aria-hidden={!open}
+    >
+      <button
+        type="button"
+        aria-label="Close menu"
+        tabIndex={open ? 0 : -1}
+        onClick={onClose}
+        className={cn(
+          "absolute inset-0 bg-black/35 transition-opacity duration-300",
+          open ? "opacity-100" : "opacity-0",
+        )}
+      />
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu"
+        className={cn(
+          "bg-card absolute inset-y-0 left-0 flex w-[min(20rem,85vw)] flex-col pt-[env(safe-area-inset-top,0px)] shadow-xl transition-transform duration-300 ease-out",
+          open ? "translate-x-0" : "-translate-x-full",
+        )}
+      >
+        <div className="relative px-5 pt-7 pb-5">
+          <span className="brand-ribbon origin-top-left scale-[0.6]" aria-hidden />
+          <ZamMoveBrand className="pl-8" />
+        </div>
+        <ul className="border-border space-y-1 border-t p-3">
+          {rows.map((row) => (
+            <li key={row.href}>
+              <Link
+                href={row.href}
+                onClick={onClose}
+                tabIndex={open ? 0 : -1}
+                className="group hover:bg-maroon-soft focus-visible:ring-ring flex h-13 items-center gap-3.5 rounded-xl px-3 text-[0.9375rem] font-semibold focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <row.icon size={22} className="text-primary" />
+                <span className="flex-1 truncate">{row.label}</span>
+                <ChevronRightIcon size={18} className="text-muted-foreground" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="border-border mt-auto border-t p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+          <button
+            type="button"
+            tabIndex={open ? 0 : -1}
+            onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+            className="group hover:bg-muted focus-visible:ring-ring flex h-12 w-full items-center gap-3.5 rounded-xl px-3 text-[0.9375rem] font-semibold focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <SunIcon size={22} className="text-primary hidden dark:block" />
+            <MoonIcon size={22} className="text-primary block dark:hidden" />
+            {resolvedTheme === "dark" ? "Light mode" : "Dark mode"}
+          </button>
+        </div>
+      </aside>
+    </div>
   );
 }
 
 /* -------------------------------------------------------------- desktop -- */
 
-export function NavRail() {
+const TOP_ITEMS = [
+  { href: "/", label: "Home", icon: HomeIcon, match: (p: string) => p === "/" },
+  { href: "/routes", label: "Routes", icon: RoutesIcon, match: (p: string) => p.startsWith("/routes") },
+  { href: "/map", label: "Map", icon: MapIcon, match: (p: string) => p.startsWith("/map") },
+  { href: "/community", label: "Community", icon: CommunityIcon, match: (p: string) => p.startsWith("/community") },
+  { href: "/assistant", label: "Ask AI", icon: ChatIcon, match: (p: string) => p.startsWith("/assistant") },
+];
+
+/**
+ * The desktop header: the corner ribbon, the lockup, the places in the app as
+ * a row of tabs, and the commuter's own things on the right.
+ */
+export function TopNav() {
   const pathname = usePathname();
-  const index = useActiveIndex();
   const pending = usePendingCount();
-  const [columnRef, size] = useElementSize<HTMLDivElement>();
+  const { user } = useAuth();
+  const { resolvedTheme, setTheme } = useTheme();
+
+  const items =
+    user?.role === "admin"
+      ? [
+          ...TOP_ITEMS,
+          { href: "/dashboard", label: "Dashboard", icon: DashboardIcon, match: (p: string) => p.startsWith("/dashboard") },
+        ]
+      : TOP_ITEMS;
 
   return (
-    <nav className="hidden h-full shrink-0 py-4 pr-3 pl-4 md:block" aria-label="Main">
-      <div className="border-border bg-card flex w-[5.25rem] flex-col items-center rounded-[2rem] border py-5 shadow-[0_2px_4px_-2px_rgb(7_42_51/0.1),0_12px_28px_-14px_rgb(7_42_51/0.3)]">
-        <Link
-          href="/"
-          aria-label="ZamMove home"
-          className="bg-ink focus-visible:ring-primary grid size-11 shrink-0 place-items-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
+    <header
+      className="bg-card/90 border-border relative z-40 hidden h-(--header-h) shrink-0 items-center gap-6 border-b pr-6 pl-24 backdrop-blur md:flex"
+      aria-label="ZamMove"
+    >
+      <span className="brand-ribbon" aria-hidden />
+      {/* The waterfront, drawn faintly behind the bar: vintas, Fort Pilar, City
+          Hall, the Paseo lamps. Behind the content, faded in from the left so
+          it never sits under the wordmark or the tabs' labels. */}
+      <span className="nav-skyline" aria-hidden />
+
+      <Link
+        href="/"
+        aria-label="ZamMove home"
+        className="focus-visible:ring-primary -ml-6 shrink-0 rounded-xl focus-visible:ring-2 focus-visible:outline-none"
+      >
+        <ZamMoveBrand subtitle={null} className="lg:hidden" />
+        <ZamMoveBrand className="hidden lg:inline-flex" />
+      </Link>
+
+      <span className="bg-border h-10 w-px shrink-0" aria-hidden />
+
+      <nav aria-label="Main" className="min-w-0">
+        <ul className="flex items-center gap-1">
+          {items.map((item) => {
+            const active = item.match(pathname);
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "group focus-visible:ring-primary flex h-11 items-center gap-2.5 rounded-xl px-4 text-[0.9375rem] font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                    active
+                      ? "bg-maroon-soft text-primary"
+                      : "text-foreground/80 hover:bg-muted hover:text-primary",
+                  )}
+                >
+                  <item.icon size={22} strokeWidth={active ? 2.3 : 2} />
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+          aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          title={resolvedTheme === "dark" ? "Light map" : "Dark map"}
+          className="group text-foreground/75 hover:bg-muted hover:text-primary focus-visible:ring-ring grid size-11 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
-          <VintaMark className="text-ink-foreground size-6" />
+          <SunIcon size={20} className="hidden dark:block" />
+          <MoonIcon size={20} className="block dark:hidden" />
+        </button>
+
+        <Link
+          href="/community"
+          aria-label={pending > 0 ? `${pending} pinned stops waiting for review` : "Community"}
+          className="group text-foreground/75 hover:bg-muted hover:text-primary focus-visible:ring-ring relative grid size-11 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        >
+          <BellIcon size={22} />
+          {pending > 0 && (
+            <span className="bg-pin-destination ring-card absolute top-2 right-2.5 size-2.5 rounded-full ring-2" />
+          )}
         </Link>
 
-        {/* A fixed row height, not the full column: stretched over 600px the
-            arch stops reading as a stroke and becomes a bracket. */}
-        <div
-          ref={columnRef}
-          className="relative mt-5 w-full shrink-0"
-          style={{ height: ITEMS.length * RAIL_TAB }}
+        <Link
+          href="/account"
+          aria-label={user ? `Account: ${user.name}` : "Sign in"}
+          className="group hover:bg-muted focus-visible:ring-ring flex items-center gap-2 rounded-full py-1 pr-2.5 pl-1 transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
-          <Trace index={index} size={size} vertical />
-          {/* The stroke keeps the rightmost strip to itself; the items stay
-              clear of it so the line never runs through a label. */}
-          <ul
-            className="relative z-10 grid h-full w-full pr-3"
-            style={{ gridTemplateRows: `repeat(${ITEMS.length}, minmax(0, 1fr))` }}
-          >
-            {ITEMS.map((item) => {
-              const active = item.match(pathname);
-              return (
-                <li key={item.href} className="min-h-0">
-                  <Link
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    className="focus-visible:ring-primary flex h-full flex-col items-center justify-center gap-1.5 rounded-2xl focus-visible:ring-2 focus-visible:outline-none"
-                  >
-                    <ItemContent item={item} active={active} pending={pending} />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+          <span className="bg-muted text-foreground/80 grid size-11 place-items-center rounded-full">
+            {user ? (
+              <span className="text-primary text-sm font-extrabold">
+                {user.name
+                  .split(" ")
+                  .map((part) => part[0])
+                  .slice(0, 2)
+                  .join("")}
+              </span>
+            ) : (
+              <UserIcon size={22} />
+            )}
+          </span>
+          <svg viewBox="0 0 24 24" className="text-foreground/70 size-4" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </Link>
       </div>
-    </nav>
+    </header>
   );
 }

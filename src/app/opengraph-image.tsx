@@ -5,7 +5,7 @@ export const contentType = "image/png";
 export const alt = "ZamMove — know which jeepney to take in Zamboanga City";
 
 export default function OpengraphImage() {
-  const bands = ["#e0322b", "#f2731f", "#ffc324", "#17a06b", "#1487c9", "#6c3fa8"];
+  const bands = ["#5c0f23", "#e0a12e"];
   return new ImageResponse(
     (
       <div
@@ -14,14 +14,14 @@ export default function OpengraphImage() {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          background: "#072a33",
-          color: "#eaf2f1",
+          background: "#7d1631",
+          color: "#fff8f2",
           fontFamily: "sans-serif",
         }}
       >
         <div style={{ display: "flex", height: 14 }}>
           {bands.map((c, i) => (
-            <div key={c} style={{ background: c, flexGrow: [1.15, 0.8, 1.35, 0.7, 1.1, 0.9][i] }} />
+            <div key={c} style={{ background: c, flexGrow: [3.5, 1][i] }} />
           ))}
         </div>
         <div
@@ -33,16 +33,16 @@ export default function OpengraphImage() {
             padding: "0 84px",
           }}
         >
-          <div style={{ fontSize: 26, letterSpacing: 6, color: "#ffc324", fontWeight: 700 }}>
+          <div style={{ fontSize: 26, letterSpacing: 6, color: "#e0a12e", fontWeight: 700 }}>
             ZAMBOANGA CITY
           </div>
           <div style={{ fontSize: 96, fontWeight: 800, marginTop: 18, lineHeight: 1.05 }}>
             Know which jeepney
           </div>
-          <div style={{ fontSize: 96, fontWeight: 800, lineHeight: 1.05, color: "#f2731f" }}>
+          <div style={{ fontSize: 96, fontWeight: 800, lineHeight: 1.05, color: "#f2c46b" }}>
             before you leave.
           </div>
-          <div style={{ fontSize: 32, marginTop: 30, color: "#8fa9a9" }}>
+          <div style={{ fontSize: 32, marginTop: 30, color: "#f2d6d9" }}>
             ZamMove · routes, loading points, live arrivals
           </div>
         </div>

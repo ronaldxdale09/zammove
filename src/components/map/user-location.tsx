@@ -8,7 +8,8 @@
  * and once granted the fix keeps updating and the map can follow it.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LocateFixed, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { LocateIcon as LocateFixed } from "@/components/icons/animated-icons";
 import { MapMarker, MarkerContent, useMap } from "@/components/ui/map";
 import { cn } from "@/lib/utils";
 
@@ -148,7 +149,7 @@ export function LocateControl({
       }
       title={blocked ? "Allow location access in your browser to use this" : undefined}
       className={cn(
-        "border-border bg-background hover:bg-muted focus-visible:ring-ring grid size-9 place-items-center rounded-md border shadow-sm transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-45",
+        "border-border bg-background hover:bg-muted focus-visible:ring-ring grid size-8 place-items-center rounded-md border shadow-sm transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-45",
         location.following && "text-primary",
         className,
       )}

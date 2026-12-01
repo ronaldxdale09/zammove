@@ -6,10 +6,11 @@ import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { RouteBadge, LiveDot, EmptyState } from "@/components/commuter/bits";
 import { useMapScene } from "@/components/shell/scene";
 import { VEHICLE_LABEL } from "@/lib/format";
-import { Search } from "lucide-react";
+import { SearchIcon as Search } from "@/components/icons/animated-icons";
 
 export default function RoutesPage() {
   const routes = useQuery(api.network.listRoutes, {});
@@ -43,9 +44,10 @@ export default function RoutesPage() {
 
   return (
     <div className="px-5 pb-6">
-      <header className="pt-1 pb-3 md:pt-3">
-        <p className="eyebrow">Ruta de jeep</p>
-        <h1 className="display-wide mt-1 text-[1.5rem] leading-none">Routes</h1>
+      <header className="pt-4 pb-3 md:pt-6">
+        {/* On a phone the header already names the screen. */}
+        <p className="eyebrow max-md:hidden">Ruta de jeep</p>
+        <h1 className="section-title mt-1 text-[1.75rem] max-md:hidden">Routes</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           Tap a route to see its corridor, loading points and units in service.
         </p>
@@ -62,7 +64,13 @@ export default function RoutesPage() {
         />
       </div>
 
-      {!routes && <p className="text-muted-foreground text-sm">Loading routes…</p>}
+      {!routes && (
+        <div className="space-y-2" aria-label="Loading routes">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-[4.25rem] w-full rounded-xl" />
+          ))}
+        </div>
+      )}
 
       {routes && filtered.length === 0 && (
         <EmptyState title="No route matched">

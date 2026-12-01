@@ -99,8 +99,8 @@ export default function CommunityPage() {
   return (
     <div className="px-5 pb-6">
       <header className="pt-1 pb-4 md:pt-3">
-        <p className="eyebrow">Mapa de nosotros</p>
-        <h1 className="display-wide mt-1 text-[1.5rem] leading-none">Community map</h1>
+        <p className="eyebrow max-md:hidden">Mapa de nosotros</p>
+        <h1 className="section-title mt-1 text-[1.75rem] max-md:hidden">Community map</h1>
         <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
           Add the loading points you actually use, and confirm the ones other
           commuters have pinned.

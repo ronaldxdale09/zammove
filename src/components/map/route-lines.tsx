@@ -3,12 +3,14 @@
 /**
  * Route alignments on the map.
  *
- * Every route is drawn twice: a dark casing underneath so coloured lines stay
- * legible where they overlap on shared corridors, then the route's own band
- * colour on top. Selecting a route dims every other one rather than hiding it,
- * so a commuter keeps their bearings.
+ * Highlighted routes and itinerary legs are drawn with a dark casing underneath
+ * so coloured lines stay legible where they overlap on shared corridors.
+ * Selecting a route dims every other one rather than hiding it, so a commuter
+ * keeps their bearings.
  */
-import { MapRoute } from "@/components/ui/map";
+import { Fragment } from "react";
+import { MapMarker, MapRoute, MarkerContent } from "@/components/ui/map";
+import { RouteBadge } from "@/components/commuter/bits";
 import { useMapViewport } from "./zam-map";
 import type { LngLat } from "@/lib/geo";
 
@@ -46,21 +48,33 @@ export function RouteLines({
     <>
       {routes.map((route) => {
         const isSelected = !hasSelection || selected!.includes(route.code);
+        const emphasized = isSelected && hasSelection && !dimmed;
         const base = far ? 0.72 : 0.92;
         const opacity = dimmed ? 0.1 : isSelected ? base : 0.12;
-        const width = isSelected && hasSelection ? 5 : far ? 2.2 : 3;
+        const width = emphasized ? 5 : far ? 2.2 : 3;
 
         return (
-          <MapRoute
-            key={route.code}
-            id={`route-${route.code}`}
-            coordinates={route.geometry}
-            color={route.color}
-            width={width}
-            opacity={opacity}
-            interactive={!!onSelect && isSelected}
-            onClick={onSelect ? () => onSelect(route.code) : undefined}
-          />
+          <Fragment key={route.code}>
+            {emphasized && (
+              <MapRoute
+                id={`route-${route.code}-casing`}
+                coordinates={route.geometry}
+                color="#04191f"
+                width={9}
+                opacity={0.32}
+                interactive={false}
+              />
+            )}
+            <MapRoute
+              id={`route-${route.code}`}
+              coordinates={route.geometry}
+              color={route.color}
+              width={width}
+              opacity={opacity}
+              interactive={!!onSelect && isSelected}
+              onClick={onSelect ? () => onSelect(route.code) : undefined}
+            />
+          </Fragment>
         );
       })}
     </>
@@ -73,13 +87,17 @@ export function ItineraryLine({
   coordinates,
   color,
   walking = false,
+  routeCode,
 }: {
   id: string;
   coordinates: LngLat[];
   color: string;
   walking?: boolean;
+  routeCode?: string;
 }) {
   if (coordinates.length < 2) return null;
+  const midpoint = coordinates[Math.floor(coordinates.length / 2)];
+
   return (
     <>
       {!walking && (
@@ -101,6 +119,18 @@ export function ItineraryLine({
         dashArray={walking ? [0.6, 1.6] : undefined}
         interactive={false}
       />
+      {!walking && routeCode && midpoint && (
+        <MapMarker longitude={midpoint[0]} latitude={midpoint[1]}>
+          <MarkerContent className="pointer-events-none cursor-default">
+            <RouteBadge
+              code={routeCode}
+              color={color}
+              size="sm"
+              className="ring-background shadow-md ring-2"
+            />
+          </MarkerContent>
+        </MapMarker>
+      )}
     </>
   );
 }

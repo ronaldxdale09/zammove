@@ -53,6 +53,7 @@ export type RideLeg = {
   minutes: number;
   km: number;
   waitMinutes: number;
+  headwayMin: number;
   fare: { regular: number; discounted: number };
   path: LngLat[];
   /** Present only when a vehicle on this route is broadcasting its position. */
@@ -75,6 +76,7 @@ export type Itinerary = {
   walkMinutes: number;
   rideMinutes: number;
   waitMinutes: number;
+  transferMinutes: number;
   walkKm: number;
   transfers: number;
   fare: { regular: number; discounted: number };
@@ -272,6 +274,7 @@ function rideLeg(
     minutes: Math.max(1, Math.round(boarding.rideMinutes)),
     km: Number(boarding.rideKm.toFixed(2)),
     waitMinutes: wait.minutes,
+    headwayMin: route.doc.headwayMin,
     fare: fareFor(boarding.rideKm, vehicleType),
     path: sliceByKm(route.geometry, board.alongKm, alight.alongKm, route.cumulative),
     nextVehicle: wait.vehicle
@@ -309,14 +312,16 @@ function assemble(id: string, legs: Leg[]): Itinerary {
   }
 
   const transfers = Math.max(0, routeCodes.length - 1);
+  const transferMinutes = transfers * TRANSFER_PENALTY_MIN;
   return {
     id,
     legs,
     walkMinutes: walkMin,
     rideMinutes: rideMin,
     waitMinutes: waitMin,
+    transferMinutes,
     walkKm: Number(km.toFixed(2)),
-    totalMinutes: walkMin + rideMin + waitMin + transfers * TRANSFER_PENALTY_MIN,
+    totalMinutes: walkMin + rideMin + waitMin + transferMinutes,
     transfers,
     fare: { regular, discounted },
     routeCodes,

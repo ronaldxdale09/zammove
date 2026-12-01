@@ -28,7 +28,6 @@ const WEIGHTS = [1.15, 0.8, 1.35, 0.7, 1.1, 0.9];
  * the full width of the screen.
  */
 export function VintaHandle({ className }: { className?: string }) {
-  const total = WEIGHTS.reduce((a, b) => a + b, 0);
   return (
     <span
       className={cn(
@@ -37,25 +36,18 @@ export function VintaHandle({ className }: { className?: string }) {
       )}
       aria-hidden
     >
-      {BANDS.map((color, i) => (
-        <i
-          key={color}
-          className="block h-full"
-          style={{ background: color, width: `${(WEIGHTS[i] / total) * 100}%` }}
-        />
-      ))}
+      <i className="bg-maroon block h-full w-[70%]" />
+      <i className="bg-gold block h-full w-[30%]" />
     </span>
   );
 }
 
 /** The signature edge: a sail's worth of bands, four pixels tall. */
 export function VintaEdge({ className }: { className?: string }) {
-  const total = WEIGHTS.reduce((a, b) => a + b, 0);
   return (
     <div className={cn("vinta-edge", className)} aria-hidden>
-      {BANDS.map((color, i) => (
-        <i key={color} style={{ background: color, width: `${(WEIGHTS[i] / total) * 100}%` }} />
-      ))}
+      <i className="bg-maroon" style={{ width: "78%" }} />
+      <i className="bg-gold" style={{ width: "22%" }} />
     </div>
   );
 }
@@ -113,6 +105,48 @@ export function VintaMark({
   );
 }
 
+/**
+ * The jeepney mark, generated for the brand (public/brand/jeepney-mark.png).
+ * On hover of the mark or any `group` around it, it bounces on its suspension.
+ */
+export function JeepneyMark({ className }: { className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a fixed-size brand mark; no responsive sizes to optimise
+    <img
+      src="/brand/jeepney-mark.png"
+      alt=""
+      aria-hidden
+      draggable={false}
+      className={cn("jeepney-mark object-contain select-none dark:brightness-[1.6] dark:saturate-50", className)}
+    />
+  );
+}
+
+/** Header lockup: jeepney mark, two-tone wordmark, and the line under it. */
+export function ZamMoveBrand({
+  className,
+  subtitle = "Zamboanga City Jeepney Guide",
+}: {
+  className?: string;
+  subtitle?: string | null;
+}) {
+  return (
+    <span className={cn("group inline-flex items-center gap-3", className)}>
+      <JeepneyMark className="h-11 w-14 shrink-0" />
+      <span className="flex flex-col">
+        <span className="wordmark text-[2rem]">
+          Zam<b>Move</b>
+        </span>
+        {subtitle && (
+          <span className="text-foreground/80 mt-1 text-[0.8125rem] leading-none font-medium">
+            {subtitle}
+          </span>
+        )}
+      </span>
+    </span>
+  );
+}
+
 export function ZamMoveLogo({
   className,
   compact = false,
@@ -122,10 +156,10 @@ export function ZamMoveLogo({
 }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
-      <VintaMark className="size-7 shrink-0" />
+      <JeepneyMark className="h-7 w-9 shrink-0" />
       {!compact && (
-        <span className="display-wide text-[1.0625rem] leading-none tracking-tight">
-          Zam<span className="text-primary">Move</span>
+        <span className="wordmark text-[1.25rem]">
+          Zam<b>Move</b>
         </span>
       )}
     </span>

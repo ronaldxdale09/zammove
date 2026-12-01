@@ -13,7 +13,9 @@ import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { ArrowLeft, Download } from "lucide-react";
+import { DashboardIcon as BarChart3, MapIcon } from "@/components/icons/animated-icons";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ZamMap } from "@/components/map/zam-map";
 import { RouteLines } from "@/components/map/route-lines";
 import { VehicleMarkers, type LiveVehicle } from "@/components/map/vehicle-markers";
@@ -71,6 +73,7 @@ function Dashboard({
   const data = useQuery(api.dashboard.overview, { token, windowHours });
   const geometry = useQuery(api.network.routeGeometry, {});
   const fleet = useQuery(api.tracking.liveVehicles, {});
+  const [compactView, setCompactView] = useState<"metrics" | "map">("metrics");
 
   const routeLines = useMemo(
     () =>
@@ -144,6 +147,35 @@ function Dashboard({
           ))}
         </div>
 
+        <div className="border-border flex overflow-hidden rounded-lg border xl:hidden" role="group" aria-label="View">
+          <button
+            type="button"
+            onClick={() => setCompactView("metrics")}
+            aria-pressed={compactView === "metrics"}
+            className={cn(
+              "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold transition-colors",
+              compactView === "metrics"
+                ? "bg-ink text-ink-foreground"
+                : "text-muted-foreground hover:bg-muted",
+            )}
+          >
+            <BarChart3 className="size-3.5" /> Data
+          </button>
+          <button
+            type="button"
+            onClick={() => setCompactView("map")}
+            aria-pressed={compactView === "map"}
+            className={cn(
+              "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold transition-colors",
+              compactView === "map"
+                ? "bg-ink text-ink-foreground"
+                : "text-muted-foreground hover:bg-muted",
+            )}
+          >
+            <MapIcon className="size-3.5" /> Live map
+          </button>
+        </div>
+
         <Button variant="outline" size="sm" onClick={exportCsv} disabled={!data}>
           <Download className="size-3.5" /> Export CSV
         </Button>
@@ -151,9 +183,22 @@ function Dashboard({
 
       <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden xl:grid-cols-[minmax(0,1fr)_28rem]">
         {/* -- left: the numbers -------------------------------------------- */}
-        <div className="min-h-0 overflow-y-auto p-5">
+        <div
+          className={cn(
+            "panel-scrollbar min-h-0 overflow-y-auto p-5",
+            compactView === "map" && "hidden xl:block",
+          )}
+        >
           {!data ? (
-            <p className="text-muted-foreground text-sm">Loading operations data…</p>
+            <div className="space-y-5" aria-label="Loading operations data">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Skeleton key={i} className="h-24 rounded-xl" />
+                ))}
+              </div>
+              <Skeleton className="h-56 w-full rounded-xl" />
+              <Skeleton className="h-64 w-full rounded-xl" />
+            </div>
           ) : (
             <div className="space-y-6">
               <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -316,7 +361,12 @@ function Dashboard({
         </div>
 
         {/* -- right: the live map ------------------------------------------- */}
-        <aside className="border-border relative hidden min-h-0 border-l xl:block">
+        <aside
+          className={cn(
+            "border-border relative min-h-0 xl:block xl:border-l",
+            compactView === "map" ? "block h-full" : "hidden",
+          )}
+        >
           <ZamMap>
             <RouteLines routes={routeLines} />
             <VehicleMarkers

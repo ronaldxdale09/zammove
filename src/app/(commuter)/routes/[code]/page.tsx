@@ -6,7 +6,9 @@ import { use, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
-import { ArrowLeft, Clock } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { ClockIcon as Clock } from "@/components/icons/animated-icons";
+import { Skeleton } from "@/components/ui/skeleton";
 import { RouteBadge, LiveDot, Stat, EmptyState } from "@/components/commuter/bits";
 import { useMapScene } from "@/components/shell/scene";
 import { STOP_KIND, VEHICLE_LABEL, minutes as fmtMinutes } from "@/lib/format";
@@ -43,7 +45,29 @@ export default function RouteDetailPage({ params }: PageProps<"/routes/[code]">)
   }, [data]);
 
   if (data === undefined) {
-    return <p className="text-muted-foreground px-5 py-6 text-sm">Loading route…</p>;
+    return (
+      <div className="space-y-4 px-5 py-6" aria-label="Loading route">
+        <Skeleton className="h-4 w-20" />
+        <div className="flex items-start gap-3">
+          <Skeleton className="h-9 w-14 rounded-md" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-6 w-3/4" />
+            <Skeleton className="h-3.5 w-1/2" />
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          <Skeleton className="h-12 rounded-lg" />
+          <Skeleton className="h-12 rounded-lg" />
+          <Skeleton className="h-12 rounded-lg" />
+        </div>
+        <Skeleton className="h-12 w-full rounded-xl" />
+        <div className="space-y-2.5 pt-2">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-9 w-full rounded-lg" />
+          ))}
+        </div>
+      </div>
+    );
   }
   if (data === null) {
     return (

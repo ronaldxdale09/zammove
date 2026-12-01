@@ -18,7 +18,8 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { X, Minus, Plus, Locate, Maximize, Loader2 } from "lucide-react";
+import { X, Maximize, Loader2 } from "lucide-react";
+import { LocateIcon as Locate, MinusIcon as Minus, PlusIcon as Plus } from "@/components/icons/animated-icons";
 
 import { cn } from "@/lib/utils";
 
@@ -308,7 +309,15 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
       styleSwapInFlightRef.current = false;
       setIsStyleLoaded(true);
     };
-    const loadHandler = () => setIsLoaded(true);
+    const loadHandler = () => {
+      setIsLoaded(true);
+      // Start the credits folded into the ⓘ button rather than spelled out
+      // across the map; tapping it still shows them, as the data licences ask.
+      map
+        .getContainer()
+        .querySelector(".maplibregl-ctrl-attrib.maplibregl-compact")
+        ?.classList.remove("maplibregl-compact-show");
+    };
 
     // Viewport change handler - skip if triggered by internal update
     const handleMove = () => {
@@ -321,7 +330,19 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
     map.on("move", handleMove);
     setMapInstance(map);
 
+    // Keep the canvas matched to its card. Panel width changes, browser zoom
+    // and layout shifts resize the container without a window resize, and the
+    // canvas would otherwise stay at its old size with a blank strip beside it.
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => map.resize());
+    });
+    observer.observe(containerRef.current);
+
     return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
       map.off("load", loadHandler);
       map.off("style.load", styleLoadHandler);
       map.off("move", handleMove);
@@ -823,7 +844,7 @@ const positionClasses = {
 
 function ControlGroup({ children }: { children: React.ReactNode }) {
   return (
-    <div className="border-border bg-background [&>button:not(:last-child)]:border-border flex flex-col overflow-hidden rounded-md border shadow-sm [&>button:not(:last-child)]:border-b">
+    <div className="border-border bg-card [&>button:not(:last-child)]:border-border flex flex-col overflow-hidden rounded-xl border shadow-(--shadow-card) [&>button:not(:last-child)]:border-b">
       {children}
     </div>
   );
@@ -846,9 +867,9 @@ function ControlButton({
       aria-label={label}
       type="button"
       className={cn(
-        "flex size-8 items-center justify-center transition-colors",
-        "first:rounded-t-md last:rounded-b-md",
-        "hover:bg-accent dark:hover:bg-accent/40",
+        "group text-foreground/80 flex size-10 items-center justify-center transition-colors",
+        "first:rounded-t-xl last:rounded-b-xl",
+        "hover:bg-maroon-soft hover:text-primary",
         "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
         "disabled:pointer-events-none disabled:opacity-50",
       )}
@@ -931,10 +952,10 @@ function MapControls({
       {showZoom && (
         <ControlGroup>
           <ControlButton onClick={handleZoomIn} label="Zoom in">
-            <Plus className="size-4" />
+            <Plus className="size-5" />
           </ControlButton>
           <ControlButton onClick={handleZoomOut} label="Zoom out">
-            <Minus className="size-4" />
+            <Minus className="size-5" />
           </ControlButton>
         </ControlGroup>
       )}
@@ -953,7 +974,7 @@ function MapControls({
             {waitingForLocation ? (
               <Loader2 className="size-4 animate-spin" />
             ) : (
-              <Locate className="size-4" />
+              <Locate className="size-5" />
             )}
           </ControlButton>
         </ControlGroup>

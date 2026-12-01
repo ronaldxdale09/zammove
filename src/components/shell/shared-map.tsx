@@ -103,10 +103,11 @@ export function SharedMap({
           coordinates={leg.path}
           color={leg.color}
           walking={leg.walking}
+          routeCode={leg.routeCode}
         />
       ))}
 
-      {scene.showStops && (
+      {scene.showStops && scene.legs.length === 0 && (
         <StopMarkers
           stops={stops as StopPin[] | undefined}
           routeFilter={scene.stopFilter}
@@ -127,6 +128,14 @@ export function SharedMap({
       {scene.origin && (
         <PointMarker {...scene.origin} variant="origin" label={scene.origin.name} />
       )}
+      {scene.transfers.map((transfer, idx) => (
+        <PointMarker
+          key={`${transfer.name}-${idx}`}
+          {...transfer}
+          variant="transfer"
+          label={`Transfer · ${transfer.name}`}
+        />
+      ))}
       {scene.destination && (
         <PointMarker
           {...scene.destination}

@@ -1,0 +1,5 @@
+# Local-only: the local Convex backend's data and agent tooling.
+.convex
+.agents
+.claude
+tsconfig.tsbuildinfo

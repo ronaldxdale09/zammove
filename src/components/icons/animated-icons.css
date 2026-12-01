@@ -1,0 +1,355 @@
+/* Layered, so Tailwind utilities on an icon (hidden, block, size-*) win. */
+@layer components {
+  .zi {
+    display: inline-block;
+    flex-shrink: 0;
+    overflow: visible;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .zi {
+    --zi-ease: cubic-bezier(0.25, 0.7, 0.3, 1);
+  }
+
+  .zi .zi-motion {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .zi-home:is(:hover, .group:hover *, .group:focus-visible *) .zi-roof {
+    animation: zi-roof-lift 480ms var(--zi-ease);
+  }
+
+  @keyframes zi-roof-lift {
+    35% { transform: translateY(-2px); }
+    68% { transform: translateY(0.4px); }
+  }
+
+  .zi-routes:is(:hover, .group:hover *, .group:focus-visible *) .zi-route-segment {
+    stroke-dasharray: 1 1;
+    animation: zi-route-draw 410ms var(--zi-ease) backwards;
+  }
+
+  .zi-routes:is(:hover, .group:hover *, .group:focus-visible *) .zi-route-node {
+    animation: zi-route-pop 470ms var(--zi-ease);
+  }
+
+  .zi-routes:is(:hover, .group:hover *, .group:focus-visible *) .zi-second {
+    animation-delay: 110ms;
+  }
+
+  .zi-routes:is(:hover, .group:hover *, .group:focus-visible *) .zi-third {
+    animation-delay: 220ms;
+  }
+
+  @keyframes zi-route-draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  @keyframes zi-route-pop {
+    20% { transform: scale(0.8); }
+    52% { transform: scale(1.25); }
+  }
+
+  .zi-map:is(:hover, .group:hover *, .group:focus-visible *) .zi-map-left {
+    transform-origin: right center;
+    animation: zi-map-unfold 580ms var(--zi-ease);
+  }
+
+  .zi-map:is(:hover, .group:hover *, .group:focus-visible *) .zi-map-right {
+    transform-origin: left center;
+    animation: zi-map-unfold 580ms var(--zi-ease) 65ms;
+  }
+
+  @keyframes zi-map-unfold {
+    32% { transform: scaleX(0.58); }
+    68% { transform: scaleX(1.08); }
+  }
+
+  .zi-dashboard:is(:hover, .group:hover *, .group:focus-visible *) .zi-bar {
+    transform-origin: center bottom;
+    animation: zi-bar-grow 500ms var(--zi-ease) backwards;
+  }
+
+  .zi-dashboard:is(:hover, .group:hover *, .group:focus-visible *) .zi-second {
+    animation-delay: 75ms;
+  }
+
+  .zi-dashboard:is(:hover, .group:hover *, .group:focus-visible *) .zi-third {
+    animation-delay: 150ms;
+  }
+
+  @keyframes zi-bar-grow {
+    from { transform: scaleY(0.32); }
+    72% { transform: scaleY(1.06); }
+    to { transform: scaleY(1); }
+  }
+
+  .zi-about:is(:hover, .group:hover *, .group:focus-visible *) .zi-info-dot {
+    animation: zi-info-bounce 520ms var(--zi-ease);
+  }
+
+  @keyframes zi-info-bounce {
+    35% { transform: translateY(-2px); }
+    60% { transform: translateY(0.35px) scaleY(0.8); }
+    80% { transform: translateY(-0.7px); }
+  }
+
+  .zi-bell:is(:hover, .group:hover *, .group:focus-visible *) .zi-bell-body {
+    transform-origin: center top;
+    animation: zi-bell-swing 700ms var(--zi-ease);
+  }
+
+  @keyframes zi-bell-swing {
+    22% { transform: rotate(13deg); }
+    48% { transform: rotate(-11deg); }
+    72% { transform: rotate(6deg); }
+    90% { transform: rotate(-2deg); }
+  }
+
+  .zi-user:is(:hover, .group:hover *, .group:focus-visible *) .zi-user-head {
+    animation: zi-user-nod 500ms var(--zi-ease);
+  }
+
+  @keyframes zi-user-nod {
+    23% { transform: translateY(-0.6px) scaleY(1.05); }
+    52% { transform: translateY(1.5px) scaleY(0.84); }
+    76% { transform: translateY(-0.35px); }
+  }
+
+  .zi-community:is(:hover, .group:hover *, .group:focus-visible *) .zi-person {
+    animation: zi-person-bob 460ms var(--zi-ease);
+  }
+
+  .zi-community:is(:hover, .group:hover *, .group:focus-visible *) .zi-second {
+    animation-delay: 170ms;
+  }
+
+  @keyframes zi-person-bob {
+    34% { transform: translateY(-1.7px); }
+    72% { transform: translateY(0.45px); }
+  }
+
+  .zi-pin:is(:hover, .group:hover *, .group:focus-visible *) .zi-pin-head {
+    transform-origin: center bottom;
+    animation: zi-pin-drop 670ms cubic-bezier(0.35, 0.25, 0.35, 1);
+  }
+
+  @keyframes zi-pin-drop {
+    24% { transform: translateY(-3px) scale(0.94, 1.05); }
+    51% { transform: scale(1.14, 0.82); }
+    72% { transform: translateY(-1.25px) scale(0.98, 1.04); }
+    88% { transform: scale(1.04, 0.96); }
+  }
+
+  .zi-swap:is(:hover, .group:hover *, .group:focus-visible *) .zi-swap-up {
+    --zi-swap-offset: -3px;
+    animation: zi-swap-slide 480ms var(--zi-ease);
+  }
+
+  .zi-swap:is(:hover, .group:hover *, .group:focus-visible *) .zi-swap-down {
+    --zi-swap-offset: 3px;
+    animation: zi-swap-slide 480ms var(--zi-ease);
+  }
+
+  @keyframes zi-swap-slide {
+    42% { transform: translateY(var(--zi-swap-offset)); }
+    74% { transform: translateY(calc(var(--zi-swap-offset) * -0.2)); }
+  }
+
+  .zi-search:is(:hover, .group:hover *, .group:focus-visible *) .zi-search-lens {
+    animation: zi-search-wiggle 570ms var(--zi-ease);
+  }
+
+  @keyframes zi-search-wiggle {
+    26% { transform: translate(-0.7px, -0.6px) rotate(-12deg); }
+    54% { transform: translate(0.6px, 0.3px) rotate(9deg); }
+    78% { transform: rotate(-4deg); }
+  }
+
+  .zi-jeepney:is(:hover, .group:hover *, .group:focus-visible *) .zi-jeepney-body {
+    transform-origin: center bottom;
+    animation: zi-jeepney-bounce 720ms var(--zi-ease);
+  }
+
+  .zi-jeepney:is(:hover, .group:hover *, .group:focus-visible *) .zi-headlights {
+    animation: zi-headlight-flash 340ms var(--zi-ease) 40ms 2;
+  }
+
+  @keyframes zi-jeepney-bounce {
+    22% { transform: translateY(0.65px) scaleY(0.94); }
+    44% { transform: translateY(-1.35px); }
+    68% { transform: translateY(0.35px) scaleY(0.97); }
+    84% { transform: translateY(-0.45px); }
+  }
+
+  @keyframes zi-headlight-flash {
+    36% { fill-opacity: 1; }
+    70% { fill-opacity: 0; }
+  }
+
+  .zi-chat:is(:hover, .group:hover *, .group:focus-visible *) .zi-chat-dot {
+    animation: zi-chat-typing 440ms var(--zi-ease);
+  }
+
+  .zi-chat:is(:hover, .group:hover *, .group:focus-visible *) .zi-second {
+    animation-delay: 90ms;
+  }
+
+  .zi-chat:is(:hover, .group:hover *, .group:focus-visible *) .zi-third {
+    animation-delay: 180ms;
+  }
+
+  @keyframes zi-chat-typing {
+    40% { transform: translateY(-1.9px) scale(1.18); }
+    72% { transform: translateY(0.35px) scale(0.9); }
+  }
+
+  .zi-clock :is(.zi-clock-hour, .zi-clock-minute) {
+    transform-box: view-box;
+    transform-origin: center;
+  }
+
+  .zi-clock:is(:hover, .group:hover *, .group:focus-visible *) .zi-clock-hour {
+    animation: zi-hour-sweep 760ms var(--zi-ease);
+  }
+
+  .zi-clock:is(:hover, .group:hover *, .group:focus-visible *) .zi-clock-minute {
+    animation: zi-minute-sweep 760ms cubic-bezier(0.45, 0, 0.25, 1);
+  }
+
+  @keyframes zi-hour-sweep {
+    52% { transform: rotate(21deg); }
+    82% { transform: rotate(-4deg); }
+  }
+
+  @keyframes zi-minute-sweep {
+    to { transform: rotate(360deg); }
+  }
+
+  .zi-fare:is(:hover, .group:hover *, .group:focus-visible *) .zi-top-coin {
+    transform-origin: center bottom;
+    animation: zi-coin-drop 570ms var(--zi-ease);
+  }
+
+  @keyframes zi-coin-drop {
+    28% { transform: translateY(-2.3px); }
+    55% { transform: translateY(0.5px) scaleY(0.9); }
+    77% { transform: translateY(-0.6px); }
+  }
+
+  .zi-distance:is(:hover, .group:hover *, .group:focus-visible *) .zi-distance-path {
+    stroke-dasharray: 1 1;
+    animation: zi-distance-draw 680ms cubic-bezier(0.45, 0, 0.25, 1);
+  }
+
+  @keyframes zi-distance-draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  .zi-layers:is(:hover, .group:hover *, .group:focus-visible *) .zi-layer-top {
+    --zi-layer-offset: -2px;
+    animation: zi-layer-spread 530ms var(--zi-ease);
+  }
+
+  .zi-layers:is(:hover, .group:hover *, .group:focus-visible *) .zi-layer-bottom {
+    --zi-layer-offset: 2px;
+    animation: zi-layer-spread 530ms var(--zi-ease) 55ms;
+  }
+
+  @keyframes zi-layer-spread {
+    43% { transform: translateY(var(--zi-layer-offset)); }
+  }
+
+  .zi-locate:is(:hover, .group:hover *, .group:focus-visible *) .zi-locate-ring {
+    animation: zi-locate-pulse 580ms var(--zi-ease);
+  }
+
+  .zi-locate:is(:hover, .group:hover *, .group:focus-visible *) .zi-locate-ticks {
+    animation: zi-locate-turn 580ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  @keyframes zi-locate-pulse {
+    30% { transform: scale(0.82); }
+    65% { transform: scale(1.09); }
+  }
+
+  @keyframes zi-locate-turn {
+    to { transform: rotate(90deg); }
+  }
+
+  .zi-chevron-right:is(:hover, .group:hover *, .group:focus-visible *) .zi-chevron {
+    animation: zi-chevron-nudge 360ms var(--zi-ease);
+  }
+
+  @keyframes zi-chevron-nudge {
+    41% { transform: translateX(2px); }
+  }
+
+  .zi-plus:is(:hover, .group:hover *, .group:focus-visible *) .zi-plus-mark {
+    animation: zi-plus-turn 420ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  @keyframes zi-plus-turn {
+    to { transform: rotate(90deg); }
+  }
+
+  .zi-minus:is(:hover, .group:hover *, .group:focus-visible *) .zi-minus-mark {
+    animation: zi-minus-squeeze 390ms var(--zi-ease);
+  }
+
+  @keyframes zi-minus-squeeze {
+    39% { transform: scaleX(0.65); }
+    72% { transform: scaleX(1.08); }
+  }
+
+  .zi-sun:is(:hover, .group:hover *, .group:focus-visible *) .zi-sun-rays {
+    animation: zi-sun-spin 640ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  @keyframes zi-sun-spin {
+    to { transform: rotate(90deg); }
+  }
+
+  .zi-moon:is(:hover, .group:hover *, .group:focus-visible *) .zi-moon-shape {
+    animation: zi-moon-tilt 580ms var(--zi-ease);
+  }
+
+  @keyframes zi-moon-tilt {
+    37% { transform: rotate(-14deg); }
+    70% { transform: rotate(4deg); }
+  }
+
+  .zi-log-out:is(:hover, .group:hover *, .group:focus-visible *) .zi-exit-arrow {
+    animation: zi-arrow-exit 520ms var(--zi-ease);
+  }
+
+  @keyframes zi-arrow-exit {
+    42%, 58% { transform: translateX(3px); }
+  }
+
+  .zi-spark:is(:hover, .group:hover *, .group:focus-visible *) :is(.zi-spark-large, .zi-spark-small) {
+    animation: zi-spark-twinkle 550ms var(--zi-ease);
+  }
+
+  .zi-spark:is(:hover, .group:hover *, .group:focus-visible *) .zi-spark-small {
+    animation-delay: 95ms;
+  }
+
+  @keyframes zi-spark-twinkle {
+    24% { transform: scale(0.8); opacity: 0.65; }
+    56% { transform: scale(1.13); opacity: 1; }
+  }
+
+  .zi-arrow-right:is(:hover, .group:hover *, .group:focus-visible *) .zi-arrow {
+    animation: zi-arrow-nudge 420ms var(--zi-ease);
+  }
+
+  @keyframes zi-arrow-nudge {
+    36% { transform: translateX(2.5px); }
+    71% { transform: translateX(-0.45px); }
+  }
+}
