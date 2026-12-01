@@ -223,6 +223,8 @@ export function SheetPanel({
           data-panel-scroll
           className={cn(
             "no-scrollbar md:panel-scrollbar",
+            // Desktop: the sidebar reads a notch smaller than the rest.
+            "md:[zoom:0.9]",
             chat
               ? // A definite box. Any Next.js wrapper is forced to fill it so
                 // the thread can be given a real pixel height and scroll.
