@@ -1,0 +1,520 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "../components/icons/animated-icons.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ==========================================================================
+   ZamMove — "Vinta / Strait"
+
+   Zamboanga's vinta sail is not a gradient. It is a stack of hard-edged,
+   unequal bands of saturated colour above a deep marine strait. That stack is
+   this product's structural device: it colours routes, it draws itineraries,
+   and it edges every surface. Everything around it stays quiet.
+   ========================================================================== */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-figtree);
+  --font-display: var(--font-figtree);
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --font-heading: var(--font-figtree);
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* The sail. Six bands, used for route identity and data series alike. */
+  --color-band-1: var(--band-1);
+  --color-band-2: var(--band-2);
+  --color-band-3: var(--band-3);
+  --color-band-4: var(--band-4);
+  --color-band-5: var(--band-5);
+  --color-band-6: var(--band-6);
+
+  /* The strait. */
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-line: var(--ink-line);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-live: var(--live);
+  --color-sun: var(--sun);
+  --color-maroon: var(--maroon);
+  --color-maroon-deep: var(--maroon-deep);
+  --color-maroon-soft: var(--maroon-soft);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-pin-origin: var(--pin-origin);
+  --color-pin-destination: var(--pin-destination);
+
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.35);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --shadow-plate: 0 1px 2px 0 rgb(92 15 35 / 0.06), 0 8px 24px -12px rgb(92 15 35 / 0.22);
+  --shadow-sheet: 0 -1px 0 0 rgb(92 15 35 / 0.05), 0 -16px 48px -20px rgb(92 15 35 / 0.3);
+  --shadow-card: 0 1px 2px 0 rgb(92 15 35 / 0.05), 0 10px 30px -14px rgb(92 15 35 / 0.18);
+}
+
+:root {
+  --radius: 0.875rem;
+  /* The phone nav bar. `--nav-total` includes the home-indicator inset, and is
+     what anything sitting on top of the bar should clear. Defined here, not on
+     the app shell, because portalled overlays sit outside the shell and still
+     need to clear it. */
+  --nav-h: 4.25rem;
+  --nav-total: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+  /* The phone header. Zero on desktop, where the shell has its own. */
+  --mhead-h: 3.75rem;
+  --mhead-total: calc(var(--mhead-h) + env(safe-area-inset-top, 0px));
+  @media (width >= 48rem) {
+    --mhead-total: 0px;
+  }
+  /* The desktop header. */
+  --header-h: 5.25rem;
+
+  /* Route identity — constant across themes; a route's colour is its identity. */
+  --band-1: #d92332; /* red    */
+  --band-2: #e9761f; /* flame  */
+  --band-3: #e0a12e; /* gold   */
+  --band-4: #1e9e4a; /* leaf   */
+  --band-5: #1f86c2; /* tide   */
+  --band-6: #7d1631; /* maroon */
+
+  /* Brand — Zamboanga maroon and Chavacano gold on warm cream. */
+  --maroon: #7d1631;
+  --maroon-deep: #5c0f23;
+  --maroon-soft: #f5e4e3;
+  --gold: #e0a12e;
+  --gold-soft: #fbefd6;
+  --pin-origin: #1e9e4a;
+  --pin-destination: #d92332;
+
+  --ink: #6b1229;
+  --ink-soft: #7d1631;
+  --ink-line: #96304a;
+  --ink-foreground: #fff6f1;
+  --sun: #e0a12e;
+  --live: #1e9e4a;
+
+  /* Light — warm cream, maroon ink. */
+  --background: #f6f1ee;
+  --foreground: #1f1a1b;
+  --card: #fffcfb;
+  --card-foreground: #1f1a1b;
+  --popover: #fffcfb;
+  --popover-foreground: #1f1a1b;
+  --primary: #7d1631;
+  --primary-foreground: #fff8f4;
+  --secondary: #f6ecea;
+  --secondary-foreground: #5c0f23;
+  --muted: #f4ecea;
+  --muted-foreground: #6f6265;
+  --accent: #e0a12e;
+  --accent-foreground: #3b200a;
+  --destructive: #c62828;
+  --border: #ece1de;
+  --input: #e6d9d6;
+  --ring: #7d1631;
+
+  --chart-1: #7d1631;
+  --chart-2: #e0a12e;
+  --chart-3: #1f86c2;
+  --chart-4: #1e9e4a;
+  --chart-5: #e9761f;
+
+  /* Dashboard series. Two measures, one axis: vehicles the city puts on the
+     road, and trips commuters asked for. */
+  --series-supply: #7d1631;
+  --series-demand: #1f86c2;
+  --status-good: #1e9e4a;
+  --status-warn: #c98400;
+  --status-critical: #c62828;
+
+  --sidebar: #fffcfb;
+  --sidebar-foreground: #1f1a1b;
+  --sidebar-primary: #7d1631;
+  --sidebar-primary-foreground: #fff8f4;
+  --sidebar-accent: #f5e4e3;
+  --sidebar-accent-foreground: #5c0f23;
+  --sidebar-border: #ece1de;
+  --sidebar-ring: #7d1631;
+}
+
+.dark {
+  --maroon-soft: #3a1c23;
+  --gold-soft: #3a2a12;
+
+  --background: #150d0f;
+  --foreground: #f5ebe8;
+  --card: #1f1417;
+  --card-foreground: #f5ebe8;
+  --popover: #1f1417;
+  --popover-foreground: #f5ebe8;
+  --primary: #e8798f;
+  --primary-foreground: #1a0b0f;
+  --secondary: #2c1b20;
+  --secondary-foreground: #f5ebe8;
+  --muted: #2a1a1e;
+  --muted-foreground: #b8a4a9;
+  --accent: #e8ae45;
+  --accent-foreground: #1a0f06;
+  --destructive: #f0645c;
+  --border: #36242a;
+  --input: #422c33;
+  --ring: #e8798f;
+
+  --ink: #4a0c1c;
+  --ink-soft: #5c0f23;
+  --ink-line: #7d1631;
+  --live: #3ccb72;
+
+  --series-supply: #e8798f;
+  --series-demand: #4fa8dc;
+  --status-good: #3ccb72;
+  --status-warn: #e8ae45;
+  --status-critical: #f0645c;
+
+  --sidebar: #1f1417;
+  --sidebar-foreground: #f5ebe8;
+  --sidebar-primary: #e8798f;
+  --sidebar-primary-foreground: #1a0b0f;
+  --sidebar-accent: #3a1c23;
+  --sidebar-accent-foreground: #f5ebe8;
+  --sidebar-border: #36242a;
+  --sidebar-ring: #e8798f;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Tablet and desktop read better a notch smaller — everything is sized in
+     rem, so this scales the whole interface (media queries are unaffected). */
+  @media (width >= 48rem) {
+    html {
+      font-size: 90%;
+    }
+  }
+  body {
+    @apply bg-background text-foreground;
+    /* The app owns its own scrolling regions; the shell itself never scrolls. */
+    overscroll-behavior-y: none;
+  }
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  }
+  /* Numbers that change every few seconds must not reflow. */
+  time, [data-numeric] {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+}
+
+@layer components {
+  /* -- Signature: the sail edge -------------------------------------------
+     Six unequal bands. Unequal on purpose — a real vinta's stripes are never
+     the same width. Used as the top edge of every shell surface. */
+  .vinta-edge {
+    display: flex;
+    height: 4px;
+    width: 100%;
+    flex-shrink: 0;
+  }
+  .vinta-edge > i {
+    display: block;
+    height: 100%;
+  }
+
+  /* -- Jeepney signboard --------------------------------------------------
+     Route codes are set the way they are painted on a windshield board:
+     wide, heavy, tight, on a solid plate. */
+  .signboard {
+    font-family: var(--font-display), sans-serif;
+    font-weight: 800;
+    font-stretch: 118%;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    text-transform: uppercase;
+    border-radius: 4px;
+    line-height: 1;
+  }
+
+  .display-wide {
+    font-family: var(--font-display), sans-serif;
+    letter-spacing: -0.02em;
+    font-weight: 800;
+  }
+
+  /* Small label above a section. */
+  .eyebrow {
+    font-family: var(--font-display), sans-serif;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  /* Section titles — "Plan Your Trip", "Route Guide", "Quick Access". */
+  .section-title {
+    font-family: var(--font-display), sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    color: var(--primary);
+    line-height: 1.1;
+  }
+
+  /* The wordmark: Zam in maroon, Move in gold. */
+  .wordmark {
+    font-family: var(--font-display), sans-serif;
+    font-weight: 900;
+    letter-spacing: -0.035em;
+    line-height: 0.9;
+    color: var(--primary);
+  }
+  .wordmark > b { font-weight: inherit; color: var(--gold); }
+
+  /* Raised cream card — every panel in the shell. */
+  .surface {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow-card);
+  }
+
+  /* The corner ribbon: a maroon corner edged in gold, cut across the top-left. */
+  .brand-ribbon {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 5.25rem;
+    height: 5.25rem;
+    pointer-events: none;
+  }
+  .brand-ribbon::before,
+  .brand-ribbon::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .brand-ribbon::before {
+    background: var(--maroon);
+    clip-path: polygon(0 0, 72% 0, 0 72%);
+  }
+  .brand-ribbon::after {
+    background: var(--gold);
+    clip-path: polygon(72% 0, 100% 0, 0 100%, 0 72%);
+  }
+}
+
+@layer utilities {
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+  .h-dvh-safe { height: calc(100dvh - env(safe-area-inset-bottom, 0px)); }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+  .panel-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--muted-foreground) 30%, transparent) transparent;
+  }
+  .panel-scrollbar::-webkit-scrollbar { width: 6px; }
+  .panel-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .panel-scrollbar::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--muted-foreground) 28%, transparent);
+    border-radius: 9999px;
+  }
+  .panel-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--muted-foreground) 48%, transparent);
+  }
+}
+
+/* MapLibre chrome, restyled to match the app rather than the library. */
+@layer base {
+  .maplibregl-popup-content {
+    @apply bg-transparent! p-0! shadow-none! rounded-none!;
+  }
+  .maplibregl-popup-tip { @apply hidden!; }
+  .maplibregl-ctrl-attrib {
+    @apply bg-background/85! text-muted-foreground! border-border! rounded-md! border! shadow-none! text-[10px]!;
+    backdrop-filter: blur(6px);
+  }
+  .maplibregl-ctrl-attrib a { @apply text-muted-foreground!; }
+  .maplibregl-ctrl-attrib a:hover { @apply text-foreground!; }
+  .maplibregl-ctrl-attrib-button { @apply bg-transparent! dark:invert; }
+  .maplibregl-canvas:focus { outline: none; }
+
+  /* On a phone the sheet and the floating nav own the bottom of the screen, so
+     MapLibre's bottom-right corner is never visible. OpenStreetMap attribution
+     is a licence condition, not decoration — move it to the free top-left
+     corner rather than letting it hide behind a panel. */
+  @media (width < 48rem) {
+    .maplibregl-ctrl-bottom-right {
+      inset: calc(env(safe-area-inset-top, 0px) + 0.5rem) auto auto 0.5rem;
+      /* Stop short of the zoom controls in the opposite corner. */
+      max-width: calc(100% - 4.5rem);
+    }
+    .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+      margin: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* The jeepney mark bounces on its suspension when it, or the group around it,
+   is hovered — the same gesture the animated icon set uses. */
+@media (prefers-reduced-motion: no-preference) {
+  .jeepney-mark { transform-origin: 50% 100%; }
+  .jeepney-mark:hover,
+  .group:hover .jeepney-mark,
+  .group:focus-visible .jeepney-mark {
+    animation: zm-jeepney-bounce 700ms cubic-bezier(0.34, 1.4, 0.5, 1);
+  }
+  @keyframes zm-jeepney-bounce {
+    0% { transform: translateY(0) scale(1, 1); }
+    22% { transform: translateY(-14%) scale(0.97, 1.04); }
+    44% { transform: translateY(0) scale(1.05, 0.94); }
+    62% { transform: translateY(-5%) scale(0.99, 1.01); }
+    80% { transform: translateY(0) scale(1.01, 0.99); }
+    100% { transform: translateY(0) scale(1, 1); }
+  }
+}
+
+/* Header art. Quiet by design: low opacity, behind everything, faded in from
+   the left so it only reads in the open space on the right of the bar. */
+.nav-skyline {
+  position: absolute;
+  inset: 0.25rem 0 0 auto;
+  z-index: -1;
+  width: min(70rem, 78%);
+  pointer-events: none;
+  background: url("/brand/nav-skyline.png") right 10.5rem bottom / auto 92% no-repeat;
+  opacity: 0.12;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 55%, #000 80%, transparent 92%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 55%, #000 80%, transparent 92%);
+}
+.dark .nav-skyline {
+  opacity: 0.16;
+  filter: brightness(0) invert(0.85) sepia(0.4) hue-rotate(-20deg);
+}
+
+/* -- the assistant's mark: a jeep running the route inside a speech bubble -- */
+.ask-mark__run {
+  stroke-dasharray: 16 200;
+  stroke-dashoffset: 16;
+  animation: ask-run 2.8s cubic-bezier(0.45, 0, 0.35, 1) infinite;
+}
+.ask-mark__stop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ask-arrive 2.8s ease-out infinite;
+}
+.ask-mark__bubble {
+  transform-box: fill-box;
+  transform-origin: 30% 100%;
+}
+.ask-mark--busy .ask-mark__run,
+.ask-mark--busy .ask-mark__stop {
+  animation-duration: 1.1s;
+}
+.ask-mark:hover .ask-mark__bubble,
+.group:hover .ask-mark__bubble {
+  animation: ask-hop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes ask-run {
+  0% { stroke-dashoffset: 16; }
+  80%, 100% { stroke-dashoffset: -100; }
+}
+@keyframes ask-arrive {
+  0%, 72% { transform: scale(1); }
+  82% { transform: scale(1.45); }
+  100% { transform: scale(1); }
+}
+@keyframes ask-hop {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  40% { transform: translateY(-1.5px) rotate(-5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-mark__run { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+  .ask-mark__stop, .ask-mark__bubble { animation: none !important; }
+}
+
+/* -- event label: a slow light sweep across the pill, with a pause between -- */
+.event-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 25%,
+    color-mix(in srgb, var(--gold) 28%, transparent) 40%,
+    color-mix(in srgb, var(--gold) 55%, white) 50%,
+    color-mix(in srgb, var(--gold) 28%, transparent) 60%,
+    transparent 75%
+  );
+  mix-blend-mode: multiply;
+  transform: translateX(-110%);
+  animation: event-shimmer 3.6s ease-in-out infinite;
+}
+.dark .event-shimmer::after {
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    color-mix(in srgb, var(--gold) 30%, transparent) 46%,
+    rgb(255 255 255 / 0.25) 50%,
+    color-mix(in srgb, var(--gold) 30%, transparent) 54%,
+    transparent 70%
+  );
+}
+.dark .event-shimmer::after { mix-blend-mode: screen; }
+@keyframes event-shimmer {
+  0% { transform: translateX(-110%); }
+  45%, 100% { transform: translateX(110%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .event-shimmer::after { animation: none; opacity: 0; }
+}

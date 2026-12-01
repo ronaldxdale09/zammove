@@ -1,0 +1,15 @@
+{
+  "name": "ZamMove — Zamboanga public transport",
+  "short_name": "ZamMove",
+  "description": "Find the right jeepney, see where to board, and watch it coming — across Zamboanga City.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f1ee",
+  "theme_color": "#7d1631",
+  "categories": ["travel", "navigation", "utilities"],
+  "icons": [
+    { "src": "/brand/app-icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" },
+    { "src": "/icon", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
