@@ -18,6 +18,37 @@ Ask it "KCC Mall → Pasonanca" and it answers with a plan, not a map:
 
 ---
 
+## Buildathon DevFest 2026
+
+Built on by **Team Aetherio** · live at **https://zammove.vercel.app**
+
+ZamMove was started before the event: the route network, the trip planner,
+live tracking, the driver and LGU tools, and the first version of the
+assistant date from August 2026 (commits up to `8b9cc4e`). During DevFest 2026
+the team added:
+
+- **A new look:** maroon, gold and cream, animated SVG icons, and generated
+  brand art (the jeepney mark, Zamboanga City Hall, the navbar skyline and the
+  onboarding illustrations)
+- **Desktop layout:** a top nav and three columns: the planner, the map, and a
+  Route Guide panel
+- **Phone layout:** a header with a menu, a four-tab bar, full-screen pages,
+  and a Route Details screen with Track on Map
+- **Onboarding:** a four-step welcome for first-time visitors (`/welcome`)
+- **Live Map:** every route, filterable by area, with live unit counts (`/map`)
+- **The assistant, redesigned:** a suggestion grid, trip cards with the fare,
+  Track on Map and View Route, and a custom animated mark
+- **Going live:** a production Convex backend and the Vercel deployment
+
+Everything added at the event is in the commits tagged `devfest-2026`. To see
+exactly what changed:
+
+```bash
+git diff 8b9cc4e devfest-2026
+```
+
+---
+
 ## What's in it
 
 | | |
